@@ -30,14 +30,14 @@ var HEADER_COLOR = '#0F766E';
       else{b.textContent='';b.style.display='none'}
     }
   }
-  async function checkSwitch(n){
+  async function checkSwitch(){
     try{
-      if(typeof supabaseClient==='undefined' || !supabaseClient){ if(n<10) setTimeout(function(){checkSwitch(n+1)},500); return; }
+      var btn=document.getElementById('switchBtn');
+      if(!btn) return;
+      if(btn.style.display==='flex') return;
       var res=await supabaseClient.auth.getUser();
       var user=res.data?res.data.user:null;
       if(!user) return;
-      var btn=document.getElementById('switchBtn');
-      if(!btn) return;
       if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com'){ btn.style.setProperty('display','flex','important'); return; }
       var r=await supabaseClient.from('subscriptions').select('*').eq('user_id',user.id).eq('app','hawalat').order('created_at',{ascending:false}).limit(1).maybeSingle();
       var s=r.data;
@@ -57,7 +57,7 @@ var HEADER_COLOR = '#0F766E';
       +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" onclick="location.href=\'../hawala/index.html\'">💱</button>'
       +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></span></div>';
     showName();
-    checkSwitch(0);
+    [0,600,1500,3000,5000].forEach(function(ms){ setTimeout(checkSwitch,ms); });
     var d=new Date(),td=document.getElementById('topDate');
     if(td) td.innerText=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     var mb=document.getElementById('adminLinkBtn'),mbox=document.getElementById('menuBox');
@@ -69,6 +69,7 @@ var HEADER_COLOR = '#0F766E';
   function tryBuild(n){if(build())return;if(n<5)setTimeout(function(){tryBuild(n+1)},300)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){tryBuild(0)});
   else tryBuild(0);
+  window.addEventListener('load',function(){tryBuild(0)});
 })();
 function logout(){
   try{localStorage.setItem('justLoggedOut','1')}catch(e){}
