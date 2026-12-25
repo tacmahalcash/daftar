@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>كشف حساب</title>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:58px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:14px}
+.titleRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.titleBtns{justify-self:start;display:inline-flex;gap:10px;align-items:center}
+h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
+.iconWrap{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;background:none;border:0;padding:0;font-family:system-ui}
+.iconBtn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:12px}
+.iconBtn img{width:42px;height:42px;display:block}
+.iconWrap span{font-size:12px;font-weight:bold;color:#0f172a}
+.backCircle{background:#0f766e}
+.backCircle svg{width:24px;height:24px;fill:#fff}
+.owner{text-align:center;color:#64748b;font-weight:bold;margin:2px 0 10px}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0;overflow-x:auto}
+#summary{display:grid;gap:10px;margin:10px 0;width:100%}
+.curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
+.currName{font-weight:bold;font-size:16px}.baqi{font-weight:bold;font-size:20px;margin:4px 0}
+.green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
+.small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
+table{width:100%;border-collapse:collapse;min-width:680px;table-layout:fixed}
+th{background:#0f766e;color:#fff;padding:10px 8px;font-size:15px;text-align:right;white-space:nowrap}
+th.num{text-align:center}
+td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-weight:bold;font-size:15px;vertical-align:top}
+td.num{white-space:nowrap;text-align:center}
+td small{color:#64748b;display:block;font-weight:bold;margin-top:2px}
+.empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
+@media(min-width:700px){body{padding-bottom:64px}}
+</style></head><body>
+<div id="header"></div><div class="wrap" id="pdfArea">
+<div class="titleRow">
+<div class="titleBtns noPdf">
+<button class="iconWrap" title="رجوع" onclick="history.back()">
+<div class="iconBtn backCircle"><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></div>
+<span>&nbsp;</span>
+</button>
+<button class="iconWrap" title="مشاركة واتساب" onclick="shareWhats()">
+<div class="iconBtn"><img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="واتساب"></div>
+<span>واتساب</span>
+</button>
+<button class="iconWrap" title="PDF واتساب" onclick="sharePdf()">
+<div class="iconBtn" style="background:#dc2626">PDF</div>
+<span>PDF</span>
+</button>
+</div>
+<h1>📄 كشف حساب</h1>
+<div></div>
+</div>
+<div class="owner" id="pOwner"></div>
+<div id="summary"></div>
+<div id="tables"></div>
+</div><div id="footer"></div>
+<script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
+function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
+var pid=new URLSearchParams(location.search).get('id');
+var proj=load('daftar_projects').find(function(p){return String(p.id)===String(pid)});
+if(proj)pOwner.textContent=proj.name+(proj.owner?' - '+proj.owner:'');
+function getRows(){
+ var tx=load('daftar_tx').filter(function(t){return String(t.projectId)===String(pid)});
+ var rows=[];
+ tx.forEach(function(t){
+  if(t.type==='qabda')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'in',amount:Number(t.amount),typeName:'قبضة',bayan:t.note||'قبضة',note:''});
+  else if(t.type==='masrouf')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',exp:1,amount:Number(t.amount),typeName:'مصروف',bayan:(t.cat||'مصروف')+(t.sub?' - '+t.sub:''),note:t.note||''});
+  else if(t.type==='sup')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'sup',amount:Number(t.amount),typeName:'سحب نسبة إشراف',bayan:'سحب نسبة إشراف',note:t.note||''});
+  else if(t.type==='exchange'){
+   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:Number(t.amount),typeName:'تصريف',bayan:'تصريف إلى '+currName(t.toCurrency),note:t.note||''});
+   rows.push({id:t.id,date:t.date,currency:t.toCurrency,kind:'in',amount:Number(t.toAmount),typeName:'تصريف',bayan:'تصريف من '+currName(t.currency),note:t.note||''});
+  }
+ });
+ rows.sort(function(a,b){return (a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id});
+ return rows;
+}
+function totals(rows,c){
+ var q=0,m=0,exp=0,supOut=0;
+ rows.forEach(function(t){
+  if(t.currency!==c)return;
+  if(t.kind==='in')q+=t.amount;
+  else if(t.kind==='out'){m+=t.amount;if(t.exp)exp+=t.amount}
+  else if(t.kind==='sup')supOut+=t.amount;
+ });
+ return {q:q,m:m,exp:exp,supOut:supOut};
+}
+function shareWhats(){
+ var rows=getRows();
+ var cs=[];
+ rows.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
+ var sup=proj?Number(proj.sup)||0:0;
+ var lines=['📄 كشف حساب '+(proj?proj.name:'')+(proj&&proj.owner?' - '+proj.owner:'')];
+ cs.forEach(function(c){
+  var s=totals(rows,c),bal=s.q-s.m;
+  lines.push('','💱 '+currName(c));
+  lines.push('قبضت: '+fmt(s.q)+' '+currName(c));
+  lines.push('صرفت: '+fmt(s.m)+' '+currName(c));
+  if(sup){
+   lines.push('نسبة الإشراف '+sup+'%: '+fmt(s.exp*sup/100)+' '+currName(c));
+   lines.push('مسحوب من الإشراف: '+fmt(s.supOut)+' '+currName(c));
+   lines.push('باقي الإشراف: '+fmt(s.exp*sup/100-s.supOut)+' '+currName(c));
+  }
+  lines.push('الباقي '+(bal>0?'لكم ':bal<0?'علينا ':'خالص ')+fmt(Math.abs(bal))+' '+currName(c));
+ });
+ window.open('https://web.whatsapp.com/send?text='+encodeURIComponent(lines.join('\n')),'_blank');
+}
+function flipWords(root,toOwner){
+ var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ var nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(function(n){
+  if(toOwner){
+   n.nodeValue=n.nodeValue.replace(/الباقي له/g,'الباقي لكم').replace(/الباقي لنا/g,'الباقي علينا')
+    .replace(/ له(?=\s|$)/g,' لكم').replace(/ لنا(?=\s|$)/g,' علينا');
+  }else{
+   n.nodeValue=n.nodeValue.replace(/الباقي لكم/g,'الباقي له').replace(/الباقي علينا/g,'الباقي لنا')
+    .replace(/ لكم(?=\s|$)/g,' له').replace(/ علينا(?=\s|$)/g,' لنا');
+  }
+ });
+}
+async function sharePdf(){
+ var btns=document.querySelector('.noPdf');
+ var area=document.getElementById('pdfArea');
+ btns.style.visibility='hidden';
+ flipWords(area,true);
+ try{
+  var blob=await html2pdf().set({
+   margin:10,filename:'kashf-hisab.pdf',
+   image:{type:'jpeg',quality:0.98},
+   html2canvas:{scale:2,useCORS:true},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  }).from(area).outputPdf('blob');
+  var file=new File([blob],'kashf-hisab.pdf',{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'كشف حساب '+(proj?proj.name:'')});
+  }else{
+   var a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+   URL.revokeObjectURL(a.href);
+  }
+ }catch(e){}
+ flipWords(area,false);
+ btns.style.visibility='visible';
+}
+function render(){
+ var rows=getRows();
+ var cs=[];
+ rows.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
+ var sup=proj?Number(proj.sup)||0:0;
+ var bals={};
+ cs.forEach(function(c){bals[c]=0});
+ var tiles=cs.map(function(c){
+  var s=totals(rows,c),b=s.q-s.m;
+  return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
+  +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
+  +'<div class="small">قبضت: <span class="green">'+fmt(s.q)+'</span><br>صرفت: <span class="red">'+fmt(s.m)+'</span>'
+  +(sup?'<br>نسبة الإشراف '+sup+'%: <span class="teal">'+fmt(s.exp*sup/100)+'</span>'
+  +'<br>مسحوب من الإشراف: <span class="teal">'+fmt(s.supOut)+'</span>'
+  +'<br>باقي الإشراف: <span class="teal">'+fmt(s.exp*sup/100-s.supOut)+'</span>':'')
+  +'</div></div>';
+ });
+ summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
+ summary.innerHTML=tiles.join('');
+ if(!rows.length){tables.innerHTML='<div class="card empty">لسا ما في حركات</div>';return}
+ var body=rows.map(function(t){
+  if(t.kind==='in')bals[t.currency]+=t.amount;
+  else if(t.kind==='out')bals[t.currency]-=t.amount;
+  var bal=bals[t.currency];
+  return '<tr><td style="white-space:nowrap">'+String(t.date||'').slice(0,10)+'</td>'
+  +'<td>'+t.bayan+(t.note&&t.note!==t.bayan?'<small>'+t.note+'</small>':'')+'</td>'
+  +'<td>'+t.typeName+'<small>'+currName(t.currency)+'</small></td>'
+  +'<td class="num green">'+(t.kind==='in'?fmt(t.amount):'')+'</td>'
+  +'<td class="num '+(t.kind==='sup'?'teal':'red')+'">'+(t.kind==='out'||t.kind==='sup'?fmt(t.amount):'')+'</td>'
+  +'<td class="num '+(bal>0?'red':bal<0?'green':'')+'">'+fmt(Math.abs(bal))+(bal>0?' له':bal<0?' لنا':'')+'<small>'+currName(t.currency)+'</small></td></tr>';
+ }).join('');
+ tables.innerHTML='<div class="card"><table>'
+ +'<colgroup><col style="width:13%"><col style="width:27%"><col style="width:18%"><col style="width:13%"><col style="width:13%"><col style="width:16%"></colgroup>'
+ +'<tr><th>التاريخ</th><th>البيان</th><th>نوع العملية</th><th class="num">قبضت</th><th class="num">صرفت</th><th class="num">الرصيد</th></tr>'
+ +body
+ +'</table></div>';
+}
+render();
+</script></body></html>

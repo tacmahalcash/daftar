@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>الأرباح</title>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:58px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:14px}
+.titleRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.titleBtns{justify-self:start;display:inline-flex;gap:10px;align-items:center}
+h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
+.iconWrap{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;background:none;border:0;padding:0;font-family:system-ui}
+.iconBtn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:12px}
+.iconWrap span{font-size:12px;font-weight:bold;color:#0f172a}
+.backCircle{background:#0f766e}
+.backCircle svg{width:24px;height:24px;fill:#fff}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+#summary{display:grid;gap:10px;margin:10px 0;width:100%}
+.curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
+.currName{font-weight:bold;font-size:16px}.baqi{font-weight:bold;font-size:20px;margin:4px 0}
+.green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
+.small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
+.proj{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;cursor:pointer}
+.proj:last-child{border-bottom:0}
+.proj b{font-size:16px}.proj small{color:#64748b;display:block;margin-top:3px;font-weight:bold;line-height:1.7}
+.amt{font-weight:bold;white-space:nowrap;font-size:16px;text-align:left}
+.empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
+@media(min-width:700px){body{padding-bottom:64px}}
+</style></head><body>
+<div id="header"></div><div class="wrap">
+<div class="titleRow">
+<div class="titleBtns">
+
+</div>
+<h1>الأرباح</h1>
+<div></div>
+</div>
+<div id="summary"></div>
+<div class="card"><b style="color:#0f766e">أرباح المشاريع</b><div id="list"></div></div>
+</div><div id="footer"></div>
+<script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
+<script>
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
+function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
+function render(){
+ var projects=load('daftar_projects');
+ var tx=load('daftar_tx');
+ var totals={};
+ var rows=[];
+ projects.forEach(function(p){
+  var sup=Number(p.sup)||0;
+  if(!sup)return;
+  var per={};
+  tx.forEach(function(t){
+   if(String(t.projectId)!==String(p.id))return;
+   if(t.type==='masrouf'){
+    per[t.currency]=per[t.currency]||{exp:0,supOut:0};
+    per[t.currency].exp+=Number(t.amount);
+   }else if(t.type==='sup'){
+    per[t.currency]=per[t.currency]||{exp:0,supOut:0};
+    per[t.currency].supOut+=Number(t.amount);
+   }
+  });
+  Object.keys(per).forEach(function(c){
+   var earned=per[c].exp*sup/100;
+   var out=per[c].supOut;
+   if(!earned&&!out)return;
+   totals[c]=totals[c]||{earned:0,out:0};
+   totals[c].earned+=earned;
+   totals[c].out+=out;
+   rows.push({id:p.id,name:p.name,owner:p.owner||'',sup:sup,currency:c,exp:per[c].exp,earned:earned,out:out,left:earned-out});
+  });
+ });
+ var cs=Object.keys(totals);
+ summary.style.gridTemplateColumns='repeat('+Math.max(cs.length,1)+',1fr)';
+ summary.innerHTML=cs.map(function(c){
+  var s=totals[c];
+  return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
+  +'<div class="baqi teal">باقي الربح '+fmt(s.earned-s.out)+'</div>'
+  +'<div class="small">كل الربح: <span class="teal">'+fmt(s.earned)+'</span><br>'
+  +'مسحوب: <span class="green">'+fmt(s.out)+'</span></div></div>';
+ }).join('');
+ list.innerHTML=rows.map(function(r){
+  return '<div class="proj" onclick="location.href=\'project.html?id='+r.id+'\'">'
+  +'<div><b>'+r.name+'</b>'
+  +'<small>'+[r.owner,'نسبة الإشراف '+r.sup+'%','مصروف '+fmt(r.exp)+' '+currName(r.currency)].filter(Boolean).join(' | ')+'</small>'
+  +'<small>كل الربح: '+fmt(r.earned)+' | مسحوب: '+fmt(r.out)+'</small></div>'
+  +'<div class="amt teal">باقي '+fmt(r.left)+'<br><small>'+currName(r.currency)+'</small></div></div>';
+ }).join('')||'<div class="empty">لسا ما في أرباح، حط نسبة إشراف لمشروع وسجل مصروف</div>';
+}
+render();
+</script></body></html>

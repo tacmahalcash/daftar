@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>الصندوق</title>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:58px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:14px}
+h1{text-align:center;color:#0f766e;font-size:22px;margin:0 0 4px}
+.sub{text-align:center;color:#64748b;font-weight:bold;margin:0 0 10px}
+#summary{display:grid;gap:10px;margin:10px 0;width:100%}
+.curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
+.currName{font-weight:bold;font-size:16px}.baqi{font-weight:bold;font-size:20px;margin:4px 0}
+.green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
+.small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+.op{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9}
+.op b{font-size:15px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
+.amt{font-weight:bold;white-space:nowrap;font-size:15px;text-align:left}
+.empty{text-align:center;color:#64748b;padding:18px;font-weight:bold}
+.acts{display:inline-flex;gap:6px;margin-top:6px}
+.acts button{width:38px;height:34px;padding:0;font-size:16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer}
+@media(min-width:700px){body{padding-bottom:64px}}
+</style></head><body>
+<div id="header"></div><div class="wrap">
+<h1>💰 الصندوق</h1>
+<div class="sub">كشف عام، شو معك كاش بكل عملة</div>
+<div id="summary"></div>
+<div class="card"><b style="color:#0f766e">الحركات</b><div id="ops"></div></div>
+</div>
+<div id="footer"></div>
+<script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script><script src="edit.js"></script>
+<script>
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
+function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
+function paidOf(t){return t.paid!==undefined?Number(t.paid):Number(t.amount)}
+function getRows(){
+ var projects=load('daftar_projects');
+ var rows=[];
+ load('daftar_tx').forEach(function(t){
+  var proj=projects.find(function(p){return String(p.id)===String(t.projectId)});
+  var pname=proj?proj.name:'';
+  if(t.type==='qabda'){
+   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'in',amount:Number(t.amount),title:'قبضة',sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+  }else if(t.type==='masrouf'){
+   var paid=paidOf(t);
+   if(paid>0)rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:paid,title:(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':''),sub:[pname,t.to||'',t.note||''].filter(Boolean).join(' | ')});
+  }else if(t.type==='sup'){
+   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'sup',amount:Number(t.amount),title:'% سحب نسبة إشراف',sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+  }else if(t.type==='personPayment'){
+   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:Number(t.amount),title:'دفعة من الدين',sub:[pname,t.to||''].filter(Boolean).join(' | ')});
+  }else if(t.type==='exchange'){
+   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:Number(t.amount),title:'تصريف إلى '+currName(t.toCurrency),sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+   rows.push({id:t.id,date:t.date,currency:t.toCurrency,kind:'in',amount:Number(t.toAmount),title:'تصريف من '+currName(t.currency),sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+  }
+ });
+ rows.sort(function(a,b){return (a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id});
+ return rows;
+}
+function acts(t){
+ return '<div class="acts"><button title="تعديل" onclick="openEditTx('+t.id+',render)">✏️</button>'
+ +'<button title="حذف" onclick="delTxAsk('+t.id+',render)">🗑️</button></div>';
+}
+function render(){
+ var rows=getRows();
+ var cs=[];
+ rows.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
+ var tiles=cs.map(function(c){
+  var inn=0,out=0,supOut=0;
+  rows.forEach(function(t){
+   if(t.currency!==c)return;
+   if(t.kind==='in')inn+=t.amount;
+   else if(t.kind==='sup')supOut+=t.amount;
+   else out+=t.amount;
+  });
+  var bal=inn-out-supOut;
+  return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
+  +'<div class="baqi '+(bal>=0?'green':'red')+'">الموجود '+fmt(bal)+'</div>'
+  +'<div class="small">مقبوض: <span class="green">'+fmt(inn)+'</span><br>صروف: <span class="red">'+fmt(out)+'</span>'
+  +(supOut?'<br>مسحوب إشراف: <span class="teal">'+fmt(supOut)+'</span>':'')
+  +'</div></div>';
+ });
+ summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
+ summary.innerHTML=tiles.join('');
+ ops.innerHTML=rows.slice().reverse().map(function(t){
+  var dot=t.kind==='in'?'🟢 ':t.kind==='sup'?'':'🔴 ';
+  var cls=t.kind==='in'?'green':t.kind==='sup'?'teal':'red';
+  return '<div class="op"><div><b>'+dot+t.title+'</b>'
+  +(t.sub?'<small>'+t.sub+'</small>':'')
+  +'<small>'+String(t.date||'').slice(0,10)+'</small>'+acts(t)+'</div>'
+  +'<div class="amt '+cls+'">'+(t.kind==='in'?'+':'-')+fmt(t.amount)+' '+currName(t.currency)+'</div></div>';
+ }).join('')||'<div class="empty">لسا ما في حركات</div>';
+}
+render();
+</script></body></html>

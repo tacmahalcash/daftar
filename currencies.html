@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العملات</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#fff;margin:0;padding:0;padding-top:48px;padding-bottom:58px;direction:rtl;text-align:right;font-size:16px;min-height:100dvh}
+.wrap{width:100%;max-width:820px;margin:0 auto;padding:2px 4px;min-height:calc(100dvh - 48px - 58px);display:flex;flex-direction:column;padding-bottom:86px}
+.card{background:#fff;border-radius:10px;padding:4px;margin-bottom:5px;overflow:hidden;display:flex;flex-direction:column;gap:4px}
+.top{padding:4px 2px 6px;flex-shrink:0;background:#fff}
+h2{color:#0f766e;font-size:18px;text-align:center;margin:0 0 2px}
+.sub{text-align:center;color:#64748b;font-weight:bold;margin-bottom:6px;font-size:13px}
+.search{width:100%;padding:8px 10px;background:#eaf2fa;border:2px solid #ddd;border-radius:8px;font-size:15px;font-weight:bold;outline:none;box-sizing:border-box}
+table{width:100%;border-collapse:collapse}
+th{background:#0f766e;color:#fff;padding:8px 6px;font-size:14px;position:sticky;top:48px;z-index:5;text-align:center;white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:bold;text-align:center}
+td:first-child{text-align:right}
+tr.curr-row{cursor:pointer}
+tr.curr-row.selected td{background:#dcfce7 !important}
+tr:nth-child(even) td{background:#f8fafc}
+.group td{background:#eaf2fa !important;color:#0f766e;text-align:right;font-size:14px}
+.group-mine td{background:#dcfce7 !important;color:#166534;text-align:right;font-size:15px}
+input[type=checkbox]{width:22px;height:22px;accent-color:#0f766e;cursor:pointer;pointer-events:none}
+.scroll{flex:1;overflow-y:visible;padding:0 2px}
+.saveBar{position:fixed;bottom:58px;left:0;right:0;max-width:820px;margin:0 auto;padding:6px;background:#fff;border-top:1px solid #e2e8f0;z-index:90;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.saveBar button{width:100%;padding:10px;border:none;background:#0f766e;color:#fff;border-radius:8px;font-size:17px;font-weight:bold;cursor:pointer}
+.note{text-align:center;color:#64748b;font-size:12px;margin-top:4px;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<script src="header.js"></script>
+
+<div class="wrap">
+<div class="card">
+  <div class="top"><h2>العملات</h2><div class="sub">كبس على أي محل بالسطر - بيختار العملة</div><input class="search" id="search" placeholder="🔍 ابحث عن عملة..." oninput="render()"></div>
+  <div class="scroll"><table><thead><tr><th>اسم العملة</th><th>رمز العملة</th><th>اختيار</th></tr></thead><tbody id="tbody"></tbody></table></div>
+</div>
+</div>
+
+<div class="saveBar"><button onclick="saveCurrencies()">حفظ العملات</button><div class="note">اللي بتحفظو هون - بينزل بتسجيل الدفعة والمشاريع</div></div>
+
+<div id="footer"></div>
+<script src="footer.js"></script>
+<script src="common.js"></script>
+
+<script>
+var ALL = [
+  {group:'عملات عربية', name:'ليرة سورية', code:'SYP'},
+  {group:'عملات عربية', name:'ليرة تركية', code:'TRY'},
+  {group:'عملات عربية', name:'دينار أردني', code:'JOD'},
+  {group:'عملات عربية', name:'ريال سعودي', code:'SAR'},
+  {group:'عملات عربية', name:'درهم اماراتي', code:'AED'},
+  {group:'عملات عربية', name:'ريال قطري', code:'QAR'},
+  {group:'عملات عربية', name:'دينار كويتي', code:'KWD'},
+  {group:'عملات عربية', name:'دينار بحريني', code:'BHD'},
+  {group:'عملات عربية', name:'ريال عماني', code:'OMR'},
+  {group:'عملات عربية', name:'جنيه مصري', code:'EGP'},
+  {group:'عملات عربية', name:'دينار عراقي', code:'IQD'},
+  {group:'عملات عربية', name:'ليرة لبنانية', code:'LBP'},
+  {group:'عملات عربية', name:'درهم مغربي', code:'MAD'},
+  {group:'عملات عربية', name:'دينار جزائري', code:'DZD'},
+  {group:'عملات عربية', name:'دينار تونسي', code:'TND'},
+  {group:'عملات اوروبية', name:'يورو', code:'EUR'},
+  {group:'عملات اوروبية', name:'جنيه استرليني', code:'GBP'},
+  {group:'عملات اوروبية', name:'فرنك سويسري', code:'CHF'},
+  {group:'عملات اوروبية', name:'كرونة سويدية', code:'SEK'},
+  {group:'عملات اوروبية', name:'كرونة نرويجية', code:'NOK'},
+  {group:'عملات اوروبية', name:'كرونة دنماركية', code:'DKK'},
+  {group:'عملات اوروبية', name:'زلوتي بولندي', code:'PLN'},
+  {group:'عملات اسيوية وامريكية', name:'دولار أمريكي', code:'USD'},
+  {group:'عملات اسيوية وامريكية', name:'دولار كندي', code:'CAD'},
+  {group:'عملات اسيوية وامريكية', name:'دولار استرالي', code:'AUD'},
+  {group:'عملات اسيوية وامريكية', name:'ين ياباني', code:'JPY'},
+  {group:'عملات اسيوية وامريكية', name:'يوان صيني', code:'CNY'},
+  {group:'عملات اسيوية وامريكية', name:'وون كوري', code:'KRW'},
+  {group:'عملات اسيوية وامريكية', name:'روبية هندية', code:'INR'},
+  {group:'عملات اسيوية وامريكية', name:'روبل روسي', code:'RUB'},
+  {group:'عملات رقمية', name:'تيثر - USDT', code:'USDT'},
+  {group:'عملات رقمية', name:'بيتكوين', code:'BTC'},
+  {group:'عملات رقمية', name:'ايثيريوم', code:'ETH'},
+  {group:'عملات رقمية', name:'يو اس دي كوين', code:'USDC'},
+  {group:'عملات رقمية', name:'بينانس كوين', code:'BNB'},
+  {group:'عملات رقمية', name:'ترون', code:'TRX'},
+  {group:'عملات رقمية', name:'سولانا', code:'SOL'},
+  {group:'دهب', name:'دهب عيار 24', code:'GOLD24'},
+  {group:'دهب', name:'دهب عيار 21', code:'GOLD21'},
+  {group:'دهب', name:'دهب عيار 18', code:'GOLD18'},
+  {group:'دهب', name:'اونصة دهب', code:'XAU'},
+  {group:'دهب', name:'ليرة دهب', code:'GOLDLIRA'}
+];
+var checkedMap = {};
+function getSavedLocal(){ try{ return JSON.parse(localStorage.getItem('my_currencies')||'[]'); }catch(e){ return []; } }
+function init(){
+  getSavedLocal().forEach(function(c){ checkedMap[c.code]=true; });
+  render();
+}
+function toggleRow(code){ checkedMap[code]=!checkedMap[code]; render(true); }
+function rowHtml(c){ var checked = checkedMap[c.code]?'checked':''; var sel = checkedMap[c.code]?' selected':''; return '<tr class="curr-row'+sel+'" onclick="toggleRow(\''+c.code+'\')"><td>'+c.name+'</td><td>'+c.code+'</td><td><input type="checkbox" '+checked+'></td></tr>'; }
+function render(keepScroll){
+  var scrollEl=document.querySelector('.scroll'); var old=scrollEl?scrollEl.scrollTop:0;
+  var q=document.getElementById('search').value.trim(); var tb=document.getElementById('tbody');
+  var filtered=ALL.filter(function(c){ if(!q) return true; return c.name.includes(q)||c.code.toLowerCase().includes(q.toLowerCase()); });
+  var mine=filtered.filter(function(c){ return checkedMap[c.code]; }); var rest=filtered.filter(function(c){ return !checkedMap[c.code]; });
+  var html='';
+  if(q){ mine.concat(rest).forEach(function(c){ html+=rowHtml(c); }); }
+  else{
+    if(mine.length){ html+='<tr class="group-mine"><td colspan="3">✅ عملاتي المختارة - '+mine.length+'</td></tr>'; mine.forEach(function(c){ html+=rowHtml(c); }); }
+    var last=''; rest.forEach(function(c){ if(c.group!==last){ html+='<tr class="group"><td colspan="3">'+c.group+'</td></tr>'; last=c.group; } html+=rowHtml(c); });
+  }
+  if(!html) html='<tr><td colspan="3">ما لقينا عملة بهالاسم</td></tr>';
+  tb.innerHTML=html; if(keepScroll&&scrollEl) scrollEl.scrollTop=old;
+}
+async function saveCurrencies(){
+  var selected=ALL.filter(function(c){ return checkedMap[c.code]; });
+  if(selected.length===0){ await showWarnMsg('اختار عملة وحدة عالأقل'); return; }
+  localStorage.setItem('my_currencies', JSON.stringify(selected.map(function(c){return{name:c.name,code:c.code}})));
+  await showCheck();
+  location.href='index.html';
+}
+init();
+</script>
+</body>
+</html>

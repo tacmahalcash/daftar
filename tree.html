@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>شجرة المصاريف</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:58px}
+.wrap{width:100%;max-width:820px;margin:0 auto;padding:14px;padding-bottom:86px}
+h1{text-align:center;color:#0f766e;font-size:20px;margin:0 0 2px}
+.sub{text-align:center;color:#64748b;font-weight:bold;margin-bottom:8px;font-size:13px}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+input{flex:1;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;min-width:0;background:#eaf2fa;font-weight:bold;outline:none}
+button{padding:10px 14px;font-size:15px;font-weight:bold;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
+.addRow{display:flex;gap:8px}
+.catHead{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:bold;color:#0f766e}
+.subRow{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 8px 0;border-bottom:1px solid #f1f5f9;font-size:15px;font-weight:bold}
+.del{background:#fee2e2;color:#dc2626;padding:5px 12px;font-size:13px}
+.saveBar{position:fixed;bottom:58px;left:0;right:0;max-width:820px;margin:0 auto;padding:6px;background:#fff;border-top:1px solid #e2e8f0;z-index:90;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.saveBar button{width:100%;padding:10px;border:none;background:#0f766e;color:#fff;border-radius:8px;font-size:17px;font-weight:bold;cursor:pointer}
+.note{text-align:center;color:#64748b;font-size:12px;margin-top:4px;font-weight:bold}
+@media(min-width:700px){.saveBar{bottom:64px}}
+</style></head><body>
+<div id="header"></div>
+<div class="wrap">
+<h1>شجرة المصاريف</h1>
+<div class="sub">حط التصنيفات وتفريعاتا على كيفك حسب شغلك</div>
+<div class="card"><b>تصنيف جديد</b>
+<div class="addRow" style="margin-top:8px">
+<input id="newCat" placeholder="مثال: مواد بناء">
+<button onclick="addCat()">+ إضافة</button>
+</div></div>
+<div id="list"></div>
+</div>
+<div class="saveBar"><button onclick="saveTree()">حفظ الشجرة</button><div class="note">اللي بتحفظو هون - بينزل بتصنيف المصروف بالرئيسية</div></div>
+<div id="footer"></div>
+<script src="common.js"></script>
+<script src="header.js"></script>
+<script src="footer.js"></script>
+<script>
+var DEFAULT={
+ 'مواد بناء':['اسمنت','حديد','بلوك','رمل','بحص','خشب','بلاط وسيراميك','دهان','كهربا','صحية','ألمنيوم وزجاج','عزل'],
+ 'أجور':['عمال','معلم بناء','نجار باطون','حداد','كهربجي','معلم صحية','بلّاط','دهّان','مبلّط حجر'],
+ 'نقل':['نقل مواد','أجرة سيارة','محروقات'],
+ 'عدة وأدوات':['شراء عدة','صيانة عدة','أجرة عدة'],
+ 'غير هيك':['إشراف','أكل وشرب عمال','رسوم وتراخيص','مصروف نثري']
+};
+var TREE;
+try{TREE=JSON.parse(localStorage.getItem('daftar_tree')||'null')||JSON.parse(JSON.stringify(DEFAULT))}catch(e){TREE=JSON.parse(JSON.stringify(DEFAULT))}
+async function addCat(){
+ var n=newCat.value.trim();
+ if(!n){await showWarnMsg('اكتب اسم التصنيف');return}
+ if(TREE[n]){await showWarnMsg('هالتصنيف موجود');return}
+ TREE[n]=[];newCat.value='';render();
+}
+async function addSub(cat){
+ var el=document.getElementById('sub-'+cat);
+ var n=el.value.trim();
+ if(!n){await showWarnMsg('اكتب اسم الفرع');return}
+ if(TREE[cat].indexOf(n)>-1){await showWarnMsg('هالفرع موجود');return}
+ TREE[cat].push(n);render();
+}
+async function delCat(cat){
+ if(!await askConfirm())return;
+ delete TREE[cat];render();
+}
+async function delSub(cat,sub){
+ if(!await askConfirm())return;
+ TREE[cat]=TREE[cat].filter(function(s){return s!==sub});render();
+}
+function render(){
+ list.innerHTML=Object.keys(TREE).map(function(c){
+  return '<div class="card"><div class="catHead"><span>'+c+'</span>'
+  +'<button class="del" onclick="delCat(\''+c+'\')">حذف التصنيف</button></div>'
+  +TREE[c].map(function(s){
+    return '<div class="subRow"><span>'+s+'</span><button class="del" onclick="delSub(\''+c+'\',\''+s+'\')">حذف</button></div>';
+   }).join('')
+  +'<div class="addRow" style="margin-top:10px"><input id="sub-'+c+'" placeholder="فرع جديد تحت '+c+'">'
+  +'<button onclick="addSub(\''+c+'\')">+ فرع</button></div></div>';
+ }).join('')||'<div class="card" style="text-align:center;color:#64748b">لسا ما في تصنيفات</div>';
+}
+async function saveTree(){
+ if(!Object.keys(TREE).length){await showWarnMsg('ضيف تصنيف واحد عالأقل');return}
+ localStorage.setItem('daftar_tree',JSON.stringify(TREE));
+ await showCheck();
+ location.href='index.html';
+}
+render();
+</script></body></html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>المشاريع</title>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:58px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:14px}
+h1{text-align:center;color:#0f766e;font-size:20px;margin:0 0 8px}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+input{width:100%;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;background:#eaf2fa;font-weight:bold;outline:none}
+label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
+button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
+#list{display:grid;grid-template-columns:1fr;gap:10px}
+.proj{cursor:pointer;margin:0}
+.head{display:flex;align-items:center;gap:8px}
+.head b{font-size:19px;flex:1}
+.icon{background:none;padding:4px 6px;font-size:18px;line-height:1}
+.currs{display:grid;gap:8px;margin-top:10px}
+.curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:10px;text-align:center;min-width:0}
+.currName{font-weight:bold;font-size:15px}.baqi{font-weight:bold;font-size:18px;margin:3px 0}
+.green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
+.small{font-size:12px;color:#475569;font-weight:bold;line-height:1.7}
+.debts{text-align:center;color:#dc2626;font-weight:bold;margin-top:8px}
+.sup{text-align:center;font-weight:bold;margin-top:8px;color:#0f766e}
+.supBtn{width:100%;margin-top:8px;padding:8px;font-size:14px}
+.empty{text-align:center;color:#64748b;padding:18px}
+#bab,#supBab{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:60000;padding:16px}
+#bab.show,#supBab.show{display:flex}.babBox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:360px}
+.babBox b{font-size:18px;color:#0f766e}.babBtns{display:flex;gap:8px;margin-top:14px}
+.babBtns button{flex:1;padding:12px}.babBtns .cancel{background:#e2e8f0;color:#0f172a}
+@media(min-width:700px){#list{grid-template-columns:1fr 1fr}body{padding-bottom:64px}}
+@media(min-width:1000px){#list{grid-template-columns:1fr 1fr 1fr}}
+</style></head><body>
+<div id="header"></div><div class="wrap">
+<h1>المشاريع</h1>
+<button style="width:100%;margin-bottom:12px" onclick="openBab()">+ إضافة مشروع</button>
+<div id="list"></div></div>
+<div id="bab"><div class="babBox"><b id="babTitle">مشروع جديد</b>
+<label>اسم المشروع</label><input id="pName" placeholder="مثال: بيت أبو أحمد">
+<label>اسم صاحب العقار</label><input id="pOwner" placeholder="الاسم">
+<label>نسبة الإشراف % من المصاريف</label><input id="pSup" type="number" inputmode="decimal" placeholder="مثال: 10">
+<div class="babBtns"><button onclick="addProject()">حفظ</button>
+<button class="cancel" onclick="bab.classList.remove('show')">إلغاء</button></div></div></div>
+<div id="supBab"><div class="babBox"><b id="supTitle">سحب من الإشراف</b>
+<label>المبلغ المسحوب</label><input id="supAmt" type="number" inputmode="numeric" placeholder="المبلغ">
+<div class="babBtns"><button onclick="saveSup()">حفظ</button>
+<button class="cancel" onclick="supBab.classList.remove('show')">إلغاء</button></div></div></div>
+<div id="footer"></div>
+<script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
+<script>
+var editId=null,supProjectId=null,supCurr='',supLeft=0;
+function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function saveProjects(a){localStorage.setItem('daftar_projects',JSON.stringify(a))}
+function paidOf(t){return t.paid!==undefined?Number(t.paid):(t.method==='دين'?0:Number(t.amount))}
+function openBab(){editId=null;babTitle.textContent='مشروع جديد';pName.value='';pOwner.value='';pSup.value='';bab.classList.add('show');setTimeout(function(){pName.focus()},100)}
+function editProject(e,id){
+ e.stopPropagation();editId=id;
+ var p=load('daftar_projects').find(function(x){return x.id===id});
+ if(!p)return;
+ babTitle.textContent='تعديل مشروع';
+ pName.value=p.name||'';pOwner.value=p.owner||'';pSup.value=p.sup||'';
+ bab.classList.add('show');setTimeout(function(){pName.focus()},100);
+}
+async function addProject(){
+ var n=pName.value.trim(),o=pOwner.value.trim(),s=parseFloat(pSup.value)||0;
+ if(!n){await showWarnMsg('اكتب اسم المشروع');return}
+ var a=load('daftar_projects');
+ if(editId){
+  var p=a.find(function(x){return x.id===editId});
+  if(p){p.name=n;p.owner=o;p.sup=s}
+ }else{
+  var cs=getMyCurrencies().map(function(c){return c.code});
+  a.push({id:Date.now(),name:n,owner:o,sup:s,currencies:cs});
+ }
+ saveProjects(a);
+ bab.classList.remove('show');render();await showCheck();
+}
+async function delProject(e,id){e.stopPropagation();if(!await askConfirm())return;
+ saveProjects(load('daftar_projects').filter(function(p){return p.id!==id}));render();await showCheck();}
+function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
+function openSup(e,id,c,left){
+ e.stopPropagation();supProjectId=id;supCurr=c;supLeft=left;
+ supTitle.textContent='سحب من الإشراف، الباقي '+fmt(left)+' '+currName(c);
+ supAmt.value='';supBab.classList.add('show');
+ setTimeout(function(){supAmt.focus()},100);
+}
+async function saveSup(){
+ var v=Number(supAmt.value);
+ if(!v||v<=0){await showWarnMsg('اكتب مبلغ السحب');return}
+ if(v>supLeft){await showWarnMsg('المبلغ أكبر من باقي الإشراف');return}
+ var tx=load('daftar_tx');
+ tx.push({id:Date.now(),type:'sup',projectId:supProjectId,currency:supCurr,amount:v,date:new Date().toISOString()});
+ localStorage.setItem('daftar_tx',JSON.stringify(tx));
+ supBab.classList.remove('show');render();await showCheck();
+}
+function render(){
+ var a=load('daftar_projects'),tx=load('daftar_tx'),box=document.getElementById('list');
+ if(!a.length){box.innerHTML='<div class="card empty">لا يوجد مشاريع</div>';return}
+ box.innerHTML=a.map(function(p){
+  var sup=Number(p.sup)||0;
+  var cs=p.currencies&&p.currencies.length?p.currencies:getMyCurrencies().map(function(c){return c.code});
+  var debtTxt=[];
+  var tiles=cs.map(function(c){
+    var q=0,m=0,debt=0,supOut=0;
+    tx.forEach(function(t){
+      if(String(t.projectId)!==String(p.id)||t.currency!==c)return;
+      if(t.type==='qabda')q+=Number(t.amount);
+      else if(t.type==='sup')supOut+=Number(t.amount);
+      else{m+=Number(t.amount);debt+=Number(t.amount)-paidOf(t)}
+    });
+    if(debt>0)debtTxt.push(currName(c)+' '+fmt(debt));
+    if(!q&&!m)return '';
+    var b=q-m,supTotal=m*sup/100,supBaqi=supTotal-supOut;
+    return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
+    +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
+    +'<div class="small">قبضت: <span class="green">'+fmt(q)+'</span><br>مصروف: <span class="red">'+fmt(m)+'</span>'
+    +(sup?'<br>إشراف '+sup+'%: <span class="teal">'+fmt(supTotal)+'</span>'
+    +'<br>مسحوب من الإشراف: <span class="teal">'+fmt(supOut)+'</span>'
+    +'<br>باقي الإشراف: <span class="teal">'+fmt(supBaqi)+'</span>':'')
+    +'</div>'
+    +(sup&&supBaqi>0?'<button class="supBtn" onclick="openSup(event,'+p.id+',\''+c+'\','+supBaqi+')">سحب دفعة من الإشراف</button>':'')
+    +'</div>';
+   }).filter(Boolean);
+  return '<div class="card proj" onclick="location.href=\'project.html?id='+p.id+'\'">'
+  +'<div class="head"><b>'+p.name+'</b>'
+  +'<button class="icon" onclick="editProject(event,'+p.id+')">✏️</button>'
+  +'<button class="icon" onclick="delProject(event,'+p.id+')">🗑️</button></div>'
+  +'<div>'+(p.owner||'')+'</div>'
+  +(tiles.length?'<div class="currs" style="grid-template-columns:repeat('+tiles.length+',1fr)">'+tiles.join('')+'</div>':'')
+  +'<div class="sup">نسبة الإشراف: '+(sup?sup+'%':'غير محددة')+'</div>'
+  +'<div class="debts">الديون: '+(debtTxt.length?debtTxt.join(' + '):'0')+'</div></div>';
+ }).join('');
+}
+render();
+</script></body></html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>أصحاب المهن</title>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:58px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:14px}
+h1{text-align:center;color:#0f766e;font-size:20px;margin:0 0 8px}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+input{width:100%;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;background:#eaf2fa;font-weight:bold;outline:none}
+label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
+button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
+#list{display:grid;grid-template-columns:1fr;gap:10px}
+.person{cursor:pointer;margin:0}
+.head{display:flex;align-items:center;gap:8px}
+.head b{font-size:19px;flex:1}
+.icon{background:none;padding:4px 6px;font-size:18px;line-height:1}
+.job{color:#64748b;font-weight:bold}
+.currs{display:grid;gap:8px;margin-top:10px}
+.curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:10px;text-align:center;min-width:0}
+.currName{font-weight:bold;font-size:15px}.baqi{font-weight:bold;font-size:18px;margin:3px 0}
+.green{color:#15803d}.red{color:#dc2626}
+.small{font-size:12px;color:#475569;font-weight:bold;line-height:1.7}
+.empty{text-align:center;color:#64748b;padding:18px}
+#bab{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:60000;padding:16px}
+#bab.show{display:flex}.babBox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:360px}
+.babBox b{font-size:18px;color:#0f766e}.babBtns{display:flex;gap:8px;margin-top:14px}
+.babBtns button{flex:1;padding:12px}.babBtns .cancel{background:#e2e8f0;color:#0f172a}
+@media(min-width:700px){#list{grid-template-columns:1fr 1fr}body{padding-bottom:64px}}
+@media(min-width:1000px){#list{grid-template-columns:1fr 1fr 1fr}}
+</style></head><body>
+<div id="header"></div><div class="wrap">
+<h1>أصحاب المهن</h1>
+<button style="width:100%;margin-bottom:12px" onclick="openBab()">+ إضافة صاحب مهنة</button>
+<div id="list"></div></div>
+<div id="bab"><div class="babBox"><b id="babTitle">صاحب مهنة جديد</b>
+<label>الاسم</label><input id="pName" placeholder="مثال: أبو محمد">
+<label>المهنة</label><input id="pJob" placeholder="مثال: تاجر اسمنت">
+<div class="babBtns"><button onclick="addPerson()">حفظ</button>
+<button class="cancel" onclick="bab.classList.remove('show')">إلغاء</button></div></div></div>
+<div id="footer"></div>
+<script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
+<script>
+var editOld=null;
+function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
+function load(k,d){try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}}
+function fmt(n){return Number(n||0).toLocaleString()}
+function paidOf(t){return t.paid!==undefined?Number(t.paid):(t.method==='دين'?0:Number(t.amount))}
+function openBab(){editOld=null;babTitle.textContent='صاحب مهنة جديد';pName.value='';pJob.value='';bab.classList.add('show');setTimeout(function(){pName.focus()},100)}
+function editPerson(e,name){
+ e.stopPropagation();editOld=name;
+ var jobs=load('daftar_person_jobs','{}');
+ babTitle.textContent='تعديل صاحب مهنة';
+ pName.value=name;pJob.value=jobs[name]||'';
+ bab.classList.add('show');setTimeout(function(){pName.focus()},100);
+}
+async function addPerson(){
+ var n=pName.value.trim(),j=pJob.value.trim();
+ if(!n){await showWarnMsg('اكتب الاسم');return}
+ var a=load('daftar_persons','[]');
+ var jobs=load('daftar_person_jobs','{}');
+ if(editOld&&editOld!==n){
+  a=a.map(function(x){return x===editOld?n:x});
+  delete jobs[editOld];
+  var tx=load('daftar_tx','[]');
+  tx.forEach(function(t){if(t.to===editOld)t.to=n});
+  localStorage.setItem('daftar_tx',JSON.stringify(tx));
+ }
+ if(a.indexOf(n)===-1)a.push(n);
+ localStorage.setItem('daftar_persons',JSON.stringify(a));
+ jobs[n]=j;
+ localStorage.setItem('daftar_person_jobs',JSON.stringify(jobs));
+ bab.classList.remove('show');render();await showCheck();
+}
+async function delPerson(e,name){e.stopPropagation();
+ if(!await askConfirm())return;
+ var a=load('daftar_persons','[]').filter(function(x){return x!==name});
+ localStorage.setItem('daftar_persons',JSON.stringify(a));
+ render();await showCheck();
+}
+function render(){
+ var tx=load('daftar_tx','[]'),names=load('daftar_persons','[]'),jobs=load('daftar_person_jobs','{}');
+ tx.forEach(function(t){if(t.type==='masrouf'&&!t.worker&&t.to&&names.indexOf(t.to)===-1)names.push(t.to)});
+ var box=document.getElementById('list');
+ if(!names.length){box.innerHTML='<div class="card empty">لا يوجد اصحاب مهن</div>';return}
+ box.innerHTML=names.map(function(name){
+  var mine=tx.filter(function(t){return t.type==='masrouf'&&!t.worker&&t.to===name});
+  var cs=[];mine.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
+  var tiles=cs.map(function(c){
+   var total=0,paid=0;
+   mine.forEach(function(t){if(t.currency!==c)return;total+=Number(t.amount);paid+=paidOf(t)});
+   if(!total)return '';
+   var debt=total-paid;
+   return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
+   +'<div class="baqi '+(debt>0?'red':'green')+'">'+(debt>0?'له '+fmt(debt):'خالص')+'</div>'
+   +'<div class="small">المجموع: '+fmt(total)+'<br>دفعت: <span class="green">'+fmt(paid)+'</span></div></div>';
+  }).filter(Boolean);
+  var enc=encodeURIComponent(name);
+  return '<div class="card person" onclick="location.href=\'person.html?name='+enc+'\'">'
+  +'<div class="head"><b>'+name+'</b>'
+  +'<button class="icon" onclick="editPerson(event,decodeURIComponent(\''+enc+'\'))">✏️</button>'
+  +'<button class="icon" onclick="delPerson(event,decodeURIComponent(\''+enc+'\'))">🗑️</button></div>'
+  +(jobs[name]?'<div class="job">'+jobs[name]+'</div>':'')
+  +(tiles.length?'<div class="currs" style="grid-template-columns:repeat('+tiles.length+',1fr)">'+tiles.join('')+'</div>':'<div class="small">لسا ما في عمليات</div>')
+  +'</div>';
+ }).join('');
+}
+render();
+</script></body></html>

@@ -1,0 +1,57 @@
+// header.js
+var HEADER_COLOR = '#0F766E';
+(function(){
+  var css = ""
+    + "body{padding-top:60px!important;padding-bottom:70px!important}"
+    + "#header{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;height:60px!important;z-index:9999!important}"
+    + ".topBar{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;height:60px!important;z-index:9999!important;background:"+HEADER_COLOR+"!important;color:#fff!important;padding:0 8px!important;display:flex!important;justify-content:space-between!important;align-items:center!important;gap:6px!important;box-sizing:border-box!important;flex-wrap:nowrap!important}"
+    + ".topBar #topDate{flex:none!important;white-space:nowrap!important;font-size:14px!important}"
+    + ".logoutBtn{width:38px!important;height:38px!important;min-width:38px!important;flex:none!important;background:"+HEADER_COLOR+"!important;border:none!important;cursor:pointer!important;padding:0!important;margin:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}"
+    + ".logoutBtn svg{width:28px!important;height:40px!important}"
+    + ".userName{white-space:nowrap!important;font-size:15px!important;background:#fff!important;color:"+HEADER_COLOR+"!important;padding:5px 8px!important;border-radius:20px!important;display:flex!important;gap:6px!important;align-items:center!important;direction:ltr!important;position:relative!important;min-width:0!important;max-width:62vw!important;box-sizing:border-box!important}"
+    + "#headerUserName{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;max-width:140px!important}"
+    + ".userIdBadge{background:"+HEADER_COLOR+"!important;color:#fff!important;font-size:12px!important;padding:3px 8px!important;border-radius:20px!important;font-weight:900!important;flex:none!important;white-space:nowrap!important}"
+    + ".userIdBadge:empty{display:none!important}"
+    + ".adminBtn{width:30px!important;height:30px!important;min-width:30px!important;flex:none!important;background:"+HEADER_COLOR+"!important;color:#fff!important;border:none!important;border-radius:50%!important;font-size:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important}"
+    + ".menuBox{display:none;position:fixed!important;top:60px!important;right:8px!important;left:auto!important;background:#fff;color:#111;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.25);width:220px;max-width:90vw;overflow:hidden;text-align:right;z-index:10001!important;direction:rtl}"
+    + ".menuBox div{padding:14px 16px;border-bottom:1px solid #eee;font-size:18px;font-weight:bold;cursor:pointer}"
+    + "@media(max-width:600px){.topBar #topDate{display:none!important}.userName{max-width:calc(100vw - 60px)!important}#headerUserName{max-width:90px!important}}";
+  var st=document.createElement('style');st.setAttribute('data-header','1');st.textContent=css;document.head.appendChild(st);
+
+  function showName(){
+    var a=document.getElementById('headerUserName');
+    var b=document.getElementById('headerUserId');
+    if(a) a.textContent=localStorage.getItem('currentUser')||'ضيف';
+    if(b){
+      var f=localStorage.getItem('currentUserNumber');
+      if(f){b.textContent='ID '+f;b.style.display='inline-block'}
+      else{b.textContent='';b.style.display='none'}
+    }
+  }
+  function build(){
+    var holder=document.getElementById('header');
+    if(!holder) return false;
+    if(holder.getAttribute('data-built')==='1') return true;
+    holder.setAttribute('data-built','1');
+    holder.innerHTML='<div class="topBar"><span class="userName"><span id="headerUserName">...</span><span class="userIdBadge" id="headerUserId"></span><button id="adminLinkBtn" class="adminBtn">⋮</button></span>'
+      +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'add-employee.html\'"> اضافة موظف</div><div onclick="location.href=\'reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html\'">حزمة الاشتراك</div></div>'
+      +'<span id="topDate"></span>'
+      +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></div>';
+    showName();
+    var d=new Date(),td=document.getElementById('topDate');
+    if(td) td.innerText=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    var mb=document.getElementById('adminLinkBtn'),mbox=document.getElementById('menuBox');
+    mb.onclick=function(e){e.stopPropagation();mbox.style.display=mbox.style.display==='block'?'none':'block'};
+    document.addEventListener('click',function(){mbox.style.display='none'});
+    mbox.onclick=function(e){e.stopPropagation()};
+    return true;
+  }
+  function tryBuild(n){if(build())return;if(n<5)setTimeout(function(){tryBuild(n+1)},300)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){tryBuild(0)});
+  else tryBuild(0);
+})();
+function logout(){
+  try{localStorage.setItem('justLoggedOut','1')}catch(e){}
+  try{sessionStorage.clear();localStorage.removeItem('appStarted');localStorage.removeItem('currentUser');localStorage.removeItem('currentUserNumber')}catch(e){}
+  location.replace('login.html');
+}

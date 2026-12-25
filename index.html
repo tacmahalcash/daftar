@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>دفتر المتعهد</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a}
+.wrap{max-width:1100px;margin:0 auto;padding:8px 14px}
+.card{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin:0}
+input,select,textarea{width:100%;padding:8px;font-size:16px;border:2px solid #e2e8f0;border-radius:10px;font-family:system-ui}
+label{display:block;font-weight:bold;margin:5px 0 2px;font-size:15px}
+button{padding:10px;font-size:17px;font-weight:bold;border:0;border-radius:10px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
+.formRow{display:grid;grid-template-columns:1fr;gap:8px}
+.typeRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}
+.typeRow button{background:#e2e8f0;color:#0f172a;padding:10px}
+.typeRow button.on{background:#0f766e;color:#fff}
+.subRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.subRow button{background:#fff;color:#0f766e;border:2px solid #0f766e;padding:7px;font-size:15px}
+.subRow button.on{background:#0f766e;color:#fff}
+.kindRow{display:flex;gap:6px;align-items:center;margin:5px 0 2px}
+.kindRow label{margin:0;flex:1}
+.kindRow button{background:#fff;color:#0f766e;border:2px solid #0f766e;padding:3px 10px;font-size:13px;border-radius:20px}
+.kindRow button.on{background:#0f766e;color:#fff}
+.save{width:100%;margin-top:8px;padding:11px}
+.combo{position:relative}
+.comboList{position:absolute;top:100%;right:0;left:0;background:#fff;border:2px solid #0f766e;border-radius:10px;z-index:500;max-height:220px;overflow:auto;display:none;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.comboList.show{display:block}
+.comboList div{padding:10px 12px;font-weight:bold;cursor:pointer;border-bottom:1px solid #f1f5f9}
+.comboList div:hover{background:#f0fdfa}.comboList .new{color:#0f766e}
+html,body{height:100%;overflow:hidden}
+.wrap{height:calc(100vh - 60px - 58px);overflow:hidden}
+textarea{height:40px}
+#footer a{font-size:14px!important}
+#footer a .pill svg{width:24px!important;height:24px!important}
+@media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px)}#footer a{font-size:16px!important}}
+</style></head><body>
+<div id="header"></div>
+<div class="wrap">
+<div class="typeRow">
+<button id="btnM" class="on" onclick="setType('masrouf')">مصروف</button>
+<button id="btnQ" onclick="setType('qabda')">قبضة</button>
+<button id="btnX" onclick="setType('exchange')">تصريف</button>
+</div>
+<div class="subRow" id="subRow">
+<button id="btnKnown" class="on" onclick="setSub('known')">حساب معروف</button>
+<button id="btnAdvance" onclick="setSub('advance')">دفعة على الحساب</button>
+</div>
+<div class="formRow">
+<div><label>المشروع</label><select id="dProj"></select></div>
+<div id="catBox"><label>تصنيف المصروف</label>
+<div class="combo"><input id="dCat" placeholder="اكتب أو اختار" autocomplete="off"><div class="comboList" id="catList"></div></div></div>
+<div id="subBox"><label>فرع المصروف</label>
+<div class="combo"><input id="dSub" placeholder="اكتب أو اختار" autocomplete="off"><div class="comboList" id="subList"></div></div></div>
+</div>
+<div class="formRow">
+<div><label id="dCurrLabel">العملة</label><select id="dCurr" onchange="fillToCurr();calcDebt()"></select></div>
+<div><label id="dAmtLabel">المبلغ الكامل</label><input id="dAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcDebt()"></div>
+<div id="paidBox"><label>دفعت منه هلق</label><input id="dPaid" type="number" inputmode="decimal" placeholder="0" oninput="calcDebt()"></div>
+</div>
+<div class="formRow" id="toRow" style="display:none">
+<div><label>إلى عملة</label><select id="dToCurr" onchange="calcDebt()"></select></div>
+<div><label>المبلغ</label><input id="dToAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcDebt()"></div>
+<div><label>&nbsp;</label><div id="rateNote" style="font-weight:bold;padding:8px 0;color:#0f766e"></div></div>
+</div>
+<div class="formRow">
+<div><label>التاريخ</label><input id="dDate" type="date"></div>
+<div id="whoBox">
+<div class="kindRow"><label>صرفت لمين</label>
+<button id="kindPerson" class="on" onclick="setKind('person')">صاحب مهنة</button>
+<button id="kindWorker" onclick="setKind('worker')">عامل يومي</button></div>
+<div class="combo"><input id="dWho" placeholder="اكتب أو اختار شخص" autocomplete="off" oninput="calcDebt()"><div class="comboList" id="whoList"></div></div></div>
+<div id="debtBox"><label>&nbsp;</label><div id="debtNote" style="font-weight:bold;padding:8px 0"></div></div>
+</div>
+<label>البيان</label><input id="dNote">
+<label>ملاحظات</label><textarea id="dNotes" rows="2"></textarea>
+<button class="save" onclick="saveDafaa()">حفظ الدفعة</button>
+</div>
+</div>
+<div id="footer"></div>
+<script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
+<script>
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
+var dType='masrouf',dSubType='known',dKind='person',TREE;
+try{TREE=JSON.parse(localStorage.getItem('daftar_tree')||'null')||{'مواد بناء':['اسمنت','حديد'],'أجور':['عمال'],'غير هيك':['مصروف نثري']}}catch(e){TREE={'غير هيك':['مصروف نثري']}}
+function setKind(k){
+ dKind=k;
+ kindPerson.className=k==='person'?'on':'';
+ kindWorker.className=k==='worker'?'on':'';
+ dWho.value='';calcDebt();
+}
+function persons(){
+ var names=load(dKind==='worker'?'daftar_workers':'daftar_persons');
+ load('daftar_tx').forEach(function(t){
+  if(t.type!=='masrouf'||!t.to)return;
+  if(dKind==='worker'?!t.worker:t.worker)return;
+  if(names.indexOf(t.to)===-1)names.push(t.to);
+ });
+ return names;
+}
+function combo(input,list,getItems,onPick){
+ function show(){
+  var q=input.value.trim();
+  var items=getItems().filter(function(x){return !q||x.indexOf(q)>-1});
+  list.innerHTML=items.map(function(x){return '<div data-v="'+x+'">'+x+'</div>'}).join('')
+   +(q&&getItems().indexOf(q)===-1?'<div class="new" data-v="'+q+'">+ جديد: '+q+'</div>':'');
+  list.classList.add('show');
+  [].forEach.call(list.children,function(el){
+   el.onmousedown=function(e){e.preventDefault();input.value=el.dataset.v;list.classList.remove('show');if(onPick)onPick();calcDebt()};
+  });
+ }
+ input.addEventListener('focus',show);
+ input.addEventListener('input',function(){show();if(onPick)onPick()});
+ input.addEventListener('blur',function(){setTimeout(function(){list.classList.remove('show')},150)});
+}
+combo(dCat,catList,function(){return Object.keys(TREE)},function(){dSub.value=''});
+combo(dSub,subList,function(){return TREE[dCat.value.trim()]||[]});
+combo(dWho,whoList,persons);
+function calcDebt(){
+ if(dType==='exchange'){
+  var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
+  if(a&&b&&dCurr.value&&dToCurr.value){
+   rateNote.textContent='سعر الصرف: 1 '+currName(dCurr.value)+' = '+(b/a).toLocaleString(undefined,{maximumFractionDigits:4})+' '+currName(dToCurr.value);
+  }else rateNote.textContent='';
+  return;
+ }
+ if(dType!=='masrouf'){debtNote.textContent='';return}
+ if(dSubType==='advance'){debtNote.textContent='سحبة على حسابو، الحساب النهائي بعدين';debtNote.style.color='#0f766e';return}
+ var amt=parseAmount(dAmt.value),paid=parseAmount(dPaid.value);
+ if(!amt){debtNote.textContent='';return}
+ var rest=amt-paid,who=dWho.value.trim();
+ debtNote.textContent=rest>0?'الباقي دين '+(who?'ل'+who:'له')+': '+rest.toLocaleString():'خالص، ما ضل دين له';
+ debtNote.style.color=rest>0?'#dc2626':'#15803d';
+}
+function setSub(s){
+ dSubType=s;btnKnown.className=s==='known'?'on':'';btnAdvance.className=s==='advance'?'on':'';
+ paidBox.style.display=s==='advance'?'none':'block';
+ dAmtLabel.textContent=s==='advance'?'مبلغ السحبة':'المبلغ الكامل';
+ calcDebt();
+}
+function setType(t){
+ dType=t;
+ btnM.className=t==='masrouf'?'on':'';
+ btnQ.className=t==='qabda'?'on':'';
+ btnX.className=t==='exchange'?'on':'';
+ subRow.style.display=t==='masrouf'?'grid':'none';
+ catBox.style.display=t==='masrouf'?'block':'none';
+ subBox.style.display=t==='masrouf'?'block':'none';
+ whoBox.style.display=t==='masrouf'?'block':'none';
+ debtBox.style.display=t==='exchange'?'none':'block';
+ paidBox.style.display=(t==='masrouf'&&dSubType==='known')?'block':'none';
+ toRow.style.display=t==='exchange'?'grid':'none';
+ dCurrLabel.textContent=t==='exchange'?'تصريف من عملة':'العملة';
+ dAmtLabel.textContent=t==='exchange'?'المبلغ':t==='qabda'?'المبلغ':(dSubType==='advance'?'مبلغ السحبة':'المبلغ الكامل');
+ fillToCurr();calcDebt();
+}
+function fillProj(){
+ dProj.innerHTML='<option value="">-- اختار المشروع --</option>'
+ +load('daftar_projects').map(function(p){return '<option value="'+p.id+'">'+p.name+'</option>'}).join('');
+}
+function fillCurr(){
+ dCurr.innerHTML='<option value="">-- اختار العملة --</option>'
+ +getMyCurrencies().map(function(c){return '<option value="'+c.code+'">'+c.name+'</option>'}).join('');
+ fillToCurr();
+}
+function fillToCurr(){
+ var cur=dToCurr.value;
+ dToCurr.innerHTML='<option value="">-- اختار العملة --</option>'
+ +getMyCurrencies().filter(function(c){return c.code!==dCurr.value})
+ .map(function(c){return '<option value="'+c.code+'">'+c.name+'</option>'}).join('');
+ if(cur&&cur!==dCurr.value)dToCurr.value=cur;
+}
+async function saveDafaa(){
+ if(!dProj.value){await showWarnMsg('اختار المشروع');return}
+ var amt=parseAmount(dAmt.value);
+ if(!amt){await showWarnMsg('اكتب المبلغ');return}
+ if(!dCurr.value){await showWarnMsg('اختار العملة');return}
+ var tx=load('daftar_tx');
+ if(dType==='exchange'){
+  var toAmt=parseAmount(dToAmt.value);
+  if(!dToCurr.value){await showWarnMsg('اختار إلى عملة');return}
+  if(!toAmt){await showWarnMsg('اكتب المبلغ اللي طلعلك');return}
+  tx.push({id:Date.now(),projectId:dProj.value,type:'exchange',amount:amt,paid:amt,currency:dCurr.value,toAmount:toAmt,toCurrency:dToCurr.value,rate:toAmt/amt,date:dDate.value,note:dNote.value.trim(),notes:dNotes.value.trim()});
+  localStorage.setItem('daftar_tx',JSON.stringify(tx));
+  dAmt.value='';dToAmt.value='';dNote.value='';dNotes.value='';calcDebt();
+  await showCheck();return;
+ }
+ var cat=dCat.value.trim(),sub=dSub.value.trim(),who=dWho.value.trim();
+ if(dType==='masrouf'&&!cat){await showWarnMsg('اكتب تصنيف المصروف');return}
+ if(dType==='masrouf'&&dSubType==='advance'&&!who){await showWarnMsg('اكتب لمين السحبة');return}
+ var paid=(dType==='masrouf'&&dSubType==='known')?parseAmount(dPaid.value):amt;
+ if(paid>amt){await showWarnMsg('المدفوع أكبر من المبلغ الكامل');return}
+ if(dType==='masrouf'){
+  if(!TREE[cat])TREE[cat]=[];
+  if(sub&&TREE[cat].indexOf(sub)===-1)TREE[cat].push(sub);
+  localStorage.setItem('daftar_tree',JSON.stringify(TREE));
+  if(who){
+   var key=dKind==='worker'?'daftar_workers':'daftar_persons';
+   var ps=load(key);
+   if(ps.indexOf(who)===-1){ps.push(who);localStorage.setItem(key,JSON.stringify(ps))}
+  }
+ }
+ var t={id:Date.now(),projectId:dProj.value,type:dType,advance:dType==='masrouf'&&dSubType==='advance',amount:amt,paid:paid,currency:dCurr.value,date:dDate.value,note:dNote.value.trim(),notes:dNotes.value.trim()};
+ if(dType==='masrouf'){t.to=who;t.cat=cat;t.sub=sub;t.worker=dKind==='worker'}
+ tx.push(t);localStorage.setItem('daftar_tx',JSON.stringify(tx));
+ dAmt.value='';dPaid.value='';dNote.value='';dNotes.value='';calcDebt();
+ await showCheck();
+}
+dDate.value=todayStr();fillProj();fillCurr();
+var q=new URLSearchParams(location.search);
+if(q.get('project'))dProj.value=q.get('project');
+if(q.get('type'))setType(q.get('type'));
+</script></body></html>

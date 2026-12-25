@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>المشروع</title>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a;padding-bottom:58px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:14px}
+.titleRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.titleBtns{justify-self:start;display:inline-flex;gap:10px;align-items:center}
+h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
+.iconWrap{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;background:none;border:0;padding:0;font-family:system-ui}
+.iconBtn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:12px}
+.iconWrap span{font-size:12px;font-weight:bold;color:#0f172a}
+.backCircle{background:#0f766e}
+.backCircle svg{width:24px;height:24px;fill:#fff}
+.owner{text-align:center;color:#64748b;font-weight:bold;margin:2px 0 10px}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+#summary{display:grid;gap:10px;margin:10px 0;width:100%}
+.curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
+.currName{font-weight:bold;font-size:16px}.baqi{font-weight:bold;font-size:20px;margin:4px 0}
+.green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
+.small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.btns button{padding:13px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
+.op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.op b{font-size:16px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
+.amt{font-weight:bold;white-space:nowrap;font-size:16px;text-align:left}.plus{color:#15803d}.minus{color:#dc2626}
+.empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
+.acts{display:inline-flex;gap:6px;margin-top:6px}
+.acts button{width:38px;height:34px;padding:0;font-size:16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer}
+@media(min-width:700px){.btns{grid-template-columns:1fr 1fr 1fr 1fr}body{padding-bottom:64px}}
+</style></head><body>
+<div id="header"></div><div class="wrap">
+<div class="titleRow">
+<div class="titleBtns">
+<button class="iconWrap" title="رجوع" onclick="history.back()">
+<div class="iconBtn backCircle"><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg></div>
+<span>&nbsp;</span>
+</button>
+</div>
+<h1 id="pTitle">المشروع</h1>
+<div></div>
+</div>
+<div class="owner" id="pOwner"></div>
+<div id="summary"></div>
+<div class="btns">
+<button onclick="go('qabda')">💰 قبضة</button>
+<button onclick="go('masrouf')">🧾 مصروف</button>
+<button onclick="location.href='debts.html?id='+pid">📒 ديون</button>
+<button onclick="location.href='statement.html?id='+pid">📄 كشف حساب</button>
+</div>
+<div class="card"><b style="color:#0f766e">آخر العمليات</b><div id="ops"></div></div>
+</div><div id="footer"></div>
+<script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script><script src="edit.js"></script>
+<script>
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
+function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
+function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
+var pid=new URLSearchParams(location.search).get('id');
+var proj=load('daftar_projects').find(function(p){return String(p.id)===String(pid)});
+if(!proj){pTitle.textContent='ما لقيت هالمشروع'}else{pTitle.textContent=proj.name;pOwner.textContent=proj.owner||''}
+function go(t){location.href='index.html?project='+pid+'&type='+t}
+function render(){
+ var tx=load('daftar_tx').filter(function(t){return String(t.projectId)===String(pid)});
+ var sup=proj?Number(proj.sup)||0:0;
+ var cs=(proj&&proj.currencies&&proj.currencies.length)?proj.currencies.slice():[];
+ tx.forEach(function(t){
+  if(cs.indexOf(t.currency)===-1)cs.push(t.currency);
+  if(t.type==='exchange'&&t.toCurrency&&cs.indexOf(t.toCurrency)===-1)cs.push(t.toCurrency);
+ });
+ var tiles=cs.map(function(c){
+  var q=0,m=0,xOut=0,xIn=0,supOut=0;
+  tx.forEach(function(t){
+   if(t.type==='qabda'&&t.currency===c)q+=Number(t.amount);
+   else if(t.type==='masrouf'&&t.currency===c)m+=Number(t.amount);
+   else if(t.type==='sup'&&t.currency===c)supOut+=Number(t.amount);
+   else if(t.type==='exchange'){
+    if(t.currency===c)xOut+=Number(t.amount);
+    if(t.toCurrency===c)xIn+=Number(t.toAmount);
+   }
+  });
+  if(!q&&!m&&!xOut&&!xIn&&!supOut)return '';
+  var b=q-m-xOut+xIn;
+  var supTotal=m*sup/100;
+  return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
+  +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
+  +'<div class="small">'
+  +(q?'قبضت: <span class="green">'+fmt(q)+'</span><br>':'')
+  +(m?'مصروف: <span class="red">'+fmt(m)+'</span><br>':'')
+  +(xOut?'صرفت تصريف: <span class="red">'+fmt(xOut)+'</span><br>':'')
+  +(xIn?'إجاني تصريف: <span class="green">'+fmt(xIn)+'</span><br>':'')
+  +(sup?'نسبة الإشراف '+sup+'%: <span class="teal">'+fmt(supTotal)+'</span><br>'
+  +'مسحوب من الإشراف: <span class="teal">'+fmt(supOut)+'</span><br>'
+  +'باقي الإشراف: <span class="teal">'+fmt(supTotal-supOut)+'</span>':'')
+  +'</div></div>';
+ }).filter(Boolean);
+ summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
+ summary.innerHTML=tiles.join('');
+ ops.innerHTML=tx.slice().reverse().slice(0,20).map(function(t){
+  var title,who='',amtHtml;
+  if(t.type==='qabda'){
+   title='💰 قبضة';who=t.from?'من '+t.from:'';
+   amtHtml='<div class="amt plus">+'+fmt(t.amount)+' '+currName(t.currency)+'</div>';
+  }else if(t.type==='sup'){
+   title='% سحب نسبة إشراف';
+   amtHtml='<div class="amt teal">-'+fmt(t.amount)+' '+currName(t.currency)+'</div>';
+  }else if(t.type==='exchange'){
+   title='💱 تصريف إلى '+currName(t.toCurrency);
+   amtHtml='<div class="amt"><span class="minus">-'+fmt(t.amount)+' '+currName(t.currency)+'</span>'
+   +'<br><span class="plus">+'+fmt(t.toAmount)+' '+currName(t.toCurrency)+'</span></div>';
+  }else{
+   title='🧾 '+(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':'');
+   who=t.to?'لـ '+t.to:'';
+   amtHtml='<div class="amt minus">-'+fmt(t.amount)+' '+currName(t.currency)+'</div>';
+  }
+  var d=t.date?String(t.date).slice(0,10):'';
+  return '<div class="op"><div><b>'+title+'</b>'+(t.note?'<small>'+t.note+'</small>':'')
+  +'<small>'+[who,d,t.method||''].filter(Boolean).join(' | ')+'</small>'
+  +'<div class="acts"><button title="تعديل" onclick="openEditTx('+t.id+',render)">✏️</button>'
+  +'<button title="حذف" onclick="delTxAsk('+t.id+',render)">🗑️</button></div></div>'
+  +amtHtml+'</div>';
+ }).join('')||'<div class="empty">لسا ما في عمليات</div>';
+}
+render();
+</script></body></html>

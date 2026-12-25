@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>العمال اليومية</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;background:#f4f6fb;color:#111;padding-bottom:84px}
+.wrap{max-width:1100px;margin:auto;padding:16px}
+h1{font-size:22px;margin:8px 0 16px}
+#list{display:grid;gap:12px}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.avatar{width:46px;height:46px;border-radius:50%;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold}
+.name{font-weight:bold;font-size:18px}
+.proj{color:#777;font-size:13px;margin-top:2px}
+.tiles{display:grid;gap:8px}
+.tile{display:flex;align-items:center;gap:10px;background:#f4f6fb;border-radius:12px;padding:10px 12px}
+.tile span{color:#555}
+.tile b{margin-inline-start:auto;font-size:17px}
+.pay{border:0;background:#2563eb;color:#fff;border-radius:10px;padding:9px 18px;font-weight:bold;cursor:pointer}
+.empty{text-align:center;color:#888;padding:50px 0}
+@media(min-width:700px){#list{grid-template-columns:1fr 1fr}body{padding-bottom:64px}}
+@media(min-width:1000px){#list{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<div class="wrap">
+<h1>العمال اليومية</h1>
+<div id="list"></div>
+</div>
+<div id="footer"></div>
+
+<div id="payModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;align-items:center;justify-content:center">
+ <div style="background:#fff;width:86%;max-width:340px;border-radius:18px;padding:20px;text-align:center">
+  <div id="payTitle" style="font-weight:bold;font-size:18px;margin-bottom:14px"></div>
+  <input id="payInput" type="number" inputmode="numeric" placeholder="المبلغ" style="width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;font-size:18px;text-align:center">
+  <div style="display:flex;gap:10px;margin-top:16px">
+   <button onclick="closePay()" style="flex:1;padding:12px;border:0;border-radius:12px;background:#eef2f7">إلغاء</button>
+   <button onclick="confirmPay()" style="flex:1;padding:12px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:bold">دفع</button>
+  </div>
+ </div>
+</div>
+
+<script src="common.js"></script>
+<script src="header.js"></script>
+<script src="footer.js"></script>
+<script>
+function currName(c){
+ var x=getMyCurrencies().find(function(y){return y.code===c});
+ return x?x.name:c;
+}
+function load(k,d){
+ try{return JSON.parse(localStorage.getItem(k)||d)}
+ catch(e){return JSON.parse(d)}
+}
+function fmt(n){return Number(n||0).toLocaleString()}
+function paidOf(t){
+ return t.paid!==undefined?Number(t.paid):(t.method==='دين'?0:Number(t.amount));
+}
+var payName='',payCurr='',payDebt=0;
+function payWorker(name,curr,debt){
+ payName=name;payCurr=curr;payDebt=debt;
+ document.getElementById('payTitle').textContent='كم دفعت لـ '+name+'؟ الباقي له '+fmt(debt);
+ var inp=document.getElementById('payInput');
+ inp.value='';inp.style.borderColor='#ddd';
+ document.getElementById('payModal').style.display='flex';
+ setTimeout(function(){inp.focus()},100);
+}
+function closePay(){document.getElementById('payModal').style.display='none'}
+async function confirmPay(){
+ var inp=document.getElementById('payInput');
+ var pay=Number(inp.value);
+ if(!pay||pay<=0){inp.style.borderColor='red';inp.focus();return}
+ if(pay>payDebt)pay=payDebt;
+ closePay();
+ var tx=load('daftar_tx','[]');
+ tx.forEach(function(t){
+  if(pay<=0)return;
+  if(t.type==='masrouf'&&t.worker&&t.to===payName&&t.currency===payCurr){
+   var left=Number(t.amount)-paidOf(t);
+   if(left<=0)return;
+   var add=Math.min(left,pay);
+   t.paid=paidOf(t)+add;
+   pay-=add;
+  }
+ });
+ localStorage.setItem('daftar_tx',JSON.stringify(tx));
+ render();await showCheck();
+}
+function render(){
+ var tx=load('daftar_tx','[]'),projects=load('daftar_projects','[]');
+ var names=[];
+ tx.forEach(function(t){
+  if(t.type==='masrouf'&&t.worker&&t.to&&names.indexOf(t.to)===-1)names.push(t.to);
+ });
+ var cards=names.map(function(name){
+  var mine=tx.filter(function(t){return t.type==='masrouf'&&t.worker&&t.to===name});
+  var cs=[];
+  mine.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
+  var tiles=cs.map(function(c){
+   var total=0,paid=0;
+   mine.forEach(function(t){
+    if(t.currency!==c)return;
+    total+=Number(t.amount);paid+=paidOf(t);
+   });
+   var debt=total-paid;
+   if(debt<=0)return '';
+   return '<div class="tile"><span>باقي له '+currName(c)+'</span><b>'+fmt(debt)+'</b><button class="pay" onclick="payWorker(\''+name+'\',\''+c+'\','+debt+')">دفع</button></div>';
+  }).join('');
+  if(!tiles)return '';
+  var projIds=[];
+  mine.forEach(function(t){
+   if(t.projectId&&projIds.indexOf(t.projectId)===-1)projIds.push(t.projectId);
+  });
+  var projNames=projIds.map(function(id){
+   var p=projects.find(function(x){return x.id===id});
+   return p?p.name:'';
+  }).filter(Boolean).join('، ');
+  return '<div class="card"><div class="top"><div class="avatar">'+name.charAt(0)+'</div><div><div class="name">'+name+'</div>'+(projNames?'<div class="proj">'+projNames+'</div>':'')+'</div></div><div class="tiles">'+tiles+'</div></div>';
+ }).join('');
+ document.getElementById('list').innerHTML=cards||'<div class="empty">ما في عمال عليهم باقي</div>';
+}
+render();
+</script>
+</body>
+</html>
