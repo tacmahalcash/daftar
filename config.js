@@ -3,6 +3,7 @@ const SUPABASE_URL = 'https://epiyxiedashqzpltaklc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const ADMIN_EMAIL = 'anwar.abrash@gmail.com';
+const APP = 'daftar';
 
 let current = Number(localStorage.getItem('currentClient') || 0) || null;
 let currentName = localStorage.getItem('currentClientName') || '';
@@ -104,25 +105,20 @@ async function loadAllBayan(){
     var user = res.data ? res.data.user : null;
     if(!user){ location.replace('login.html'); return; }
     var em = (user.email||'').toLowerCase().trim();
-
-
-        if(em===ADMIN_EMAIL){
+    if(em===ADMIN_EMAIL){
       document.documentElement.style.visibility='visible'; return;
     }
-
-
-
-    var r = await supabaseClient.from('subscriptions').select('*').eq('user_id', user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
-    if(r.error){ location.replace('admin.html'); return; }
+    var r = await supabaseClient.from('subscriptions').select('*').eq('user_id', user.id).eq('app', APP).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(r.error){ location.replace('admin.html?app='+APP); return; }
     var s = r.data;
     var needPay = false;
     if(!s) needPay = true;
     else if(s.status !== 'active') needPay = true;
     else if(s.plan && !String(s.plan).includes('lifetime') && s.end_date && s.end_date < new Date().toISOString().substring(0,10)) needPay = true;
-    if(needPay){ location.replace('admin.html'); return; }
+    if(needPay){ location.replace('admin.html?app='+APP); return; }
     document.documentElement.style.visibility='visible';
   }catch(e){
-    location.replace('admin.html');
+    location.replace('admin.html?app='+APP);
   }
 })();
 window.addEventListener('pageshow', function(e){
