@@ -88,7 +88,7 @@ window.showWarnMsg=showWarnMsg;
       var d=document.createElement('div');
       d.id='deviceLock';
       d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.85);z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl';
-      d.innerHTML='<div style="background:#fff;border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center"><div style="font-size:64px">📱</div><div style="font-size:23px;font-weight:900;margin:8px 0">الحساب مفتوح بجهاز تاني</div><div style="font-size:17px;font-weight:700;color:#475569;line-height:1.6">ما بيشتغل الحساب بجهازين بنفس الوقت. سكّر البرنامج من الجهاز الأول واستنى دقيقة.</div><button onclick="location.reload()" style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:19px;font-weight:900;font-family:system-ui">حاول مرة تانية</button></div>';
+      d.innerHTML='<div style="background:#fff;border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center"><div style="font-size:64px">📱</div><div style="font-size:23px;font-weight:900;margin:8px 0">الحساب مفتوح بجهاز تاني</div><div style="font-size:17px;font-weight:700;color:#475569;line-height:1.6">ما بيشتغل الحساب بجهازين بنفس الوقت. سكّر البرنامج من الجهاز الأول واستنى شوي.</div><button onclick="location.reload()" style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:19px;font-weight:900;font-family:system-ui">حاول مرة تانية</button></div>';
       document.body.appendChild(d);
     }
     if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
@@ -118,8 +118,15 @@ window.showWarnMsg=showWarnMsg;
     if(!client||!user)return;
     if(dirty().length){push();return}
     client.from('app_data').select('key,value').eq('user_id',user.id).eq('app','daftar').then(function(r){
+      var rows=(r&&r.data)||[];
+      if(!rows.length){
+        var keys=[];
+        for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isSyncKey(k))keys.push(k)}
+        if(keys.length){setDirty(keys);push()}
+        return;
+      }
       var changed=false;
-      (r&&r.data||[]).forEach(function(row){
+      rows.forEach(function(row){
         var v=JSON.stringify(row.value);
         if(localStorage.getItem(row.key)!==v){origSet(row.key,v);changed=true}
       });
@@ -135,6 +142,15 @@ window.showWarnMsg=showWarnMsg;
     client.auth.getUser().then(function(res){
       user=res&&res.data?res.data.user:null;
       if(!user)return;
+      var owner=localStorage.getItem('__daftar_owner');
+      if(owner&&owner!==user.id){
+        var remove=[];
+        for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isSyncKey(k))remove.push(k)}
+        remove.forEach(function(k){localStorage.removeItem(k)});
+        setDirty([]);
+        sessionStorage.removeItem('daftar_pulled');
+      }
+      localStorage.setItem('__daftar_owner',user.id);
       heartbeat();pull();push();
       setInterval(heartbeat,8000);
       setInterval(push,15000);
