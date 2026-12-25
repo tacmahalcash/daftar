@@ -8,6 +8,8 @@ var HEADER_COLOR = '#0F766E';
     + ".topBar #topDate{flex:none!important;white-space:nowrap!important;font-size:14px!important}"
     + ".logoutBtn{width:38px!important;height:38px!important;min-width:38px!important;flex:none!important;background:"+HEADER_COLOR+"!important;border:none!important;cursor:pointer!important;padding:0!important;margin:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}"
     + ".logoutBtn svg{width:28px!important;height:40px!important}"
+    + ".switchBtn{width:38px!important;height:38px!important;min-width:38px!important;flex:none!important;background:#fff!important;border:none!important;cursor:pointer!important;padding:0!important;margin:0!important;border-radius:50%!important;display:none!important;align-items:center!important;justify-content:center!important;font-size:20px!important}"
+    + ".topBtns{display:flex!important;gap:6px!important;align-items:center!important;flex:none!important}"
     + ".userName{white-space:nowrap!important;font-size:15px!important;background:#fff!important;color:"+HEADER_COLOR+"!important;padding:5px 8px!important;border-radius:20px!important;display:flex!important;gap:6px!important;align-items:center!important;direction:ltr!important;position:relative!important;min-width:0!important;max-width:62vw!important;box-sizing:border-box!important}"
     + "#headerUserName{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;max-width:140px!important}"
     + ".userIdBadge{background:"+HEADER_COLOR+"!important;color:#fff!important;font-size:12px!important;padding:3px 8px!important;border-radius:20px!important;font-weight:900!important;flex:none!important;white-space:nowrap!important}"
@@ -15,7 +17,7 @@ var HEADER_COLOR = '#0F766E';
     + ".adminBtn{width:30px!important;height:30px!important;min-width:30px!important;flex:none!important;background:"+HEADER_COLOR+"!important;color:#fff!important;border:none!important;border-radius:50%!important;font-size:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important}"
     + ".menuBox{display:none;position:fixed!important;top:60px!important;right:8px!important;left:auto!important;background:#fff;color:#111;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.25);width:220px;max-width:90vw;overflow:hidden;text-align:right;z-index:10001!important;direction:rtl}"
     + ".menuBox div{padding:14px 16px;border-bottom:1px solid #eee;font-size:18px;font-weight:bold;cursor:pointer}"
-    + "@media(max-width:600px){.topBar #topDate{display:none!important}.userName{max-width:calc(100vw - 60px)!important}#headerUserName{max-width:90px!important}}";
+    + "@media(max-width:600px){.topBar #topDate{display:none!important}.userName{max-width:calc(100vw - 110px)!important}#headerUserName{max-width:90px!important}}";
   var st=document.createElement('style');st.setAttribute('data-header','1');st.textContent=css;document.head.appendChild(st);
 
   function showName(){
@@ -28,16 +30,34 @@ var HEADER_COLOR = '#0F766E';
       else{b.textContent='';b.style.display='none'}
     }
   }
+  async function checkSwitch(){
+    try{
+      var btn=document.getElementById('switchBtn');
+      if(!btn) return;
+      if(btn.style.display==='flex') return;
+      var res=await supabaseClient.auth.getUser();
+      var user=res.data?res.data.user:null;
+      if(!user) return;
+      if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com'){ btn.style.setProperty('display','flex','important'); return; }
+      var r=await supabaseClient.from('subscriptions').select('*').eq('user_id',user.id).eq('app','hawalat').order('created_at',{ascending:false}).limit(1).maybeSingle();
+      var s=r.data;
+      if(s && s.status==='active' && (String(s.plan||'').includes('lifetime') || !s.end_date || s.end_date>=new Date().toISOString().substring(0,10))){
+        btn.style.setProperty('display','flex','important');
+      }
+    }catch(e){}
+  }
   function build(){
     var holder=document.getElementById('header');
     if(!holder) return false;
     if(holder.getAttribute('data-built')==='1') return true;
     holder.setAttribute('data-built','1');
     holder.innerHTML='<div class="topBar"><span class="userName"><span id="headerUserName">...</span><span class="userIdBadge" id="headerUserId"></span><button id="adminLinkBtn" class="adminBtn">⋮</button></span>'
-      +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'add-employee.html\'"> اضافة موظف</div><div onclick="location.href=\'reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html\'">حزمة الاشتراك</div></div>'
+      +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'workers.html\'">الموظفين</div><div onclick="location.href=\'../hawala/reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html?app=daftar\'">حزمة الاشتراك</div></div>'
       +'<span id="topDate"></span>'
-      +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></div>';
+      +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" onclick="location.href=\'../hawala/index.html\'">💱</button>'
+      +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></span></div>';
     showName();
+    [0,600,1500,3000,5000].forEach(function(ms){ setTimeout(checkSwitch,ms); });
     var d=new Date(),td=document.getElementById('topDate');
     if(td) td.innerText=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     var mb=document.getElementById('adminLinkBtn'),mbox=document.getElementById('menuBox');
@@ -49,9 +69,11 @@ var HEADER_COLOR = '#0F766E';
   function tryBuild(n){if(build())return;if(n<5)setTimeout(function(){tryBuild(n+1)},300)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){tryBuild(0)});
   else tryBuild(0);
+  window.addEventListener('load',function(){tryBuild(0)});
 })();
 function logout(){
   try{localStorage.setItem('justLoggedOut','1')}catch(e){}
   try{sessionStorage.clear();localStorage.removeItem('appStarted');localStorage.removeItem('currentUser');localStorage.removeItem('currentUserNumber')}catch(e){}
-  location.replace('login.html');
+  if(window.supabaseClient){ supabaseClient.auth.signOut().finally(function(){ location.replace('login.html'); }); }
+  else location.replace('login.html');
 }
