@@ -54,7 +54,7 @@ var HEADER_COLOR = '#0F766E';
     holder.innerHTML='<div class="topBar"><span class="userName"><span id="headerUserName">...</span><span class="userIdBadge" id="headerUserId"></span><button id="adminLinkBtn" class="adminBtn">⋮</button></span>'
       +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'workers.html\'">الموظفين</div><div onclick="location.href=\'../hawala/reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html?app=daftar\'">حزمة الاشتراك</div></div>'
       +'<span id="topDate"></span>'
-      +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" onclick="location.href=\'../hawala/index.html\'">💱</button>'
+      +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" onclick="location.href=\'../hawala/index.html\'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8.5A8.5 8.5 0 0 0 5.6 5.6L4 7"/><path d="M4 3v4h4"/><path d="M4 15.5A8.5 8.5 0 0 0 18.4 18.4L20 17"/><path d="M20 21v-4h-4"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="900" fill="#0F766E" stroke="none">$</text></svg></button>'
       +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></span></div>';
     showName();
     [0,600,1500,3000,5000].forEach(function(ms){ setTimeout(checkSwitch,ms); });
