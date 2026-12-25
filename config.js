@@ -99,7 +99,7 @@ async function loadAllBayan(){
 (async function(){
   try{
     var page = location.pathname.split('/').pop().toLowerCase();
-    if(page==="" || page==="login.html" || page==="admin.html") return;
+    if(page==="login.html" || page==="admin.html") return;
     document.documentElement.style.visibility='hidden';
     var res = await supabaseClient.auth.getUser();
     var user = res.data ? res.data.user : null;
