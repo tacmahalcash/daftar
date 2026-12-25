@@ -165,3 +165,13 @@ window.showWarnMsg=showWarnMsg;
     document.head.appendChild(sc);
   }
 })();
+// ===== تشغيل الأوفلاين =====
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(function(){},function(){});
+}
+setInterval(function(){
+  if(!navigator.onLine){
+    var l=document.getElementById('daftarLock');
+    if(l)l.remove();
+  }
+},500);
