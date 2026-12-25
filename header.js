@@ -52,9 +52,9 @@ var HEADER_COLOR = '#0F766E';
     if(holder.getAttribute('data-built')==='1') return true;
     holder.setAttribute('data-built','1');
     holder.innerHTML='<div class="topBar"><span class="userName"><span id="headerUserName">...</span><span class="userIdBadge" id="headerUserId"></span><button id="adminLinkBtn" class="adminBtn">⋮</button></span>'
-      +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'workers.html\'">الموظفين</div><div onclick="location.href=\'../hawalat/reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html?app=daftar\'">حزمة الاشتراك</div></div>'
+      +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'workers.html\'">الموظفين</div><div onclick="location.href=\'../hawala/reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html?app=daftar\'">حزمة الاشتراك</div></div>'
       +'<span id="topDate"></span>'
-      +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" onclick="location.href=\'../hawalat/index.html\'">💱</button>'
+      +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" onclick="location.href=\'../hawala/index.html\'">💱</button>'
       +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></span></div>';
     showName();
     checkSwitch(0);
