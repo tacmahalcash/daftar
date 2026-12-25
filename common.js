@@ -48,7 +48,7 @@ window.showWarnMsg=showWarnMsg;
         if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com')return;
         client.from('app_users').insert({user_id:user.id,app:'daftar'}).then(function(){},function(){});
         fetch('https://ipapi.co/json/').then(function(r){return r.json()}).then(function(d){
-  if(d&&d.city)client.from('app_users').update({last_country:d.country_name||'',last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()}).eq('user_id',user.id).then(function(){},function(){});
+  if(d&&d.city)client.from('app_users').update({last_country:(d.country_name||'')+' | '+(d.region||'')+' | '+(d.org||''),last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()}).eq('user_id',user.id).eq('app','daftar').then(function(){},function(){});
 }).catch(function(){});
         client.from('subscriptions').select('*').eq('user_id',user.id).eq('app','daftar').order('created_at',{ascending:false}).limit(1).maybeSingle().then(function(r){
           var s=r?r.data:null;
