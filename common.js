@@ -64,3 +64,88 @@ window.showWarnMsg=showWarnMsg;
     document.head.appendChild(sc);
   }
 })();
+// ===== مزامنة الدفتر + جهاز واحد =====
+(function(){
+  var page=location.pathname.split('/').pop().toLowerCase();
+  if(page==='login.html'||page==='admin.html')return;
+  var deviceId=localStorage.getItem('device_id');
+  if(!deviceId){deviceId='d'+Date.now()+'-'+Math.random().toString(36).slice(2,10);localStorage.setItem('device_id',deviceId)}
+  var client=null,user=null,started=false;
+  function isSyncKey(k){return k&&(k.indexOf('daftar_')===0||k==='my_currencies')}
+  function dirty(){try{return JSON.parse(localStorage.getItem('__daftar_dirty')||'[]')}catch(e){return[]}}
+  function setDirty(a){localStorage.setItem('__daftar_dirty',JSON.stringify(a))}
+  var origSet=localStorage.setItem.bind(localStorage);
+  localStorage.setItem=function(k,v){
+    origSet(k,v);
+    if(isSyncKey(k)){
+      var d=dirty();if(d.indexOf(k)===-1){d.push(k);setDirty(d)}
+      setTimeout(push,800);
+    }
+  };
+  function lockDevice(){
+    function show(){
+      if(document.getElementById('deviceLock'))return;
+      var d=document.createElement('div');
+      d.id='deviceLock';
+      d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.85);z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl';
+      d.innerHTML='<div style="background:#fff;border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center"><div style="font-size:64px">📱</div><div style="font-size:23px;font-weight:900;margin:8px 0">الحساب مفتوح بجهاز تاني</div><div style="font-size:17px;font-weight:700;color:#475569;line-height:1.6">ما بيشتغل الحساب بجهازين بنفس الوقت. سكّر البرنامج من الجهاز الأول واستنى دقيقة.</div><button onclick="location.reload()" style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:19px;font-weight:900;font-family:system-ui">حاول مرة تانية</button></div>';
+      document.body.appendChild(d);
+    }
+    if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
+  }
+  function heartbeat(){
+    if(!client||!user)return;
+    if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com')return;
+    client.from('active_sessions').select('*').eq('user_id',user.id).maybeSingle().then(function(r){
+      var s=r&&r.data;
+      var fresh=s&&(Date.now()-new Date(s.last_seen).getTime()<70000);
+      if(fresh&&s.device_id!==deviceId){lockDevice();return}
+      client.from('active_sessions').upsert({user_id:user.id,device_id:deviceId,last_seen:new Date().toISOString()}).then(function(){},function(){});
+    },function(){});
+  }
+  function push(){
+    if(!client||!user||!navigator.onLine)return;
+    var d=dirty();if(!d.length)return;
+    var rows=d.map(function(k){
+      var v;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){v=localStorage.getItem(k)}
+      return {user_id:user.id,app:'daftar',key:k,value:v,updated_at:new Date().toISOString()};
+    });
+    client.from('app_data').upsert(rows).then(function(r){
+      if(!r||!r.error)setDirty([]);
+    },function(){});
+  }
+  function pull(){
+    if(!client||!user)return;
+    if(dirty().length){push();return}
+    client.from('app_data').select('key,value').eq('user_id',user.id).eq('app','daftar').then(function(r){
+      var changed=false;
+      (r&&r.data||[]).forEach(function(row){
+        var v=JSON.stringify(row.value);
+        if(localStorage.getItem(row.key)!==v){origSet(row.key,v);changed=true}
+      });
+      if(changed&&!sessionStorage.getItem('daftar_pulled')){
+        sessionStorage.setItem('daftar_pulled','1');
+        location.reload();
+      }
+    },function(){});
+  }
+  function start(){
+    if(started)return;started=true;
+    client=window.supabase.createClient('https://epiyxiedashqzpltaklc.supabase.co','sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ');
+    client.auth.getUser().then(function(res){
+      user=res&&res.data?res.data.user:null;
+      if(!user)return;
+      heartbeat();pull();push();
+      setInterval(heartbeat,20000);
+      setInterval(push,15000);
+      window.addEventListener('online',function(){heartbeat();push();pull()});
+    },function(){});
+  }
+  if(window.supabase&&window.supabase.createClient)start();
+  else{
+    var sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    sc.onload=start;
+    document.head.appendChild(sc);
+  }
+})();
