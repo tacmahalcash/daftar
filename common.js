@@ -17,3 +17,50 @@ function askConfirm(){return new Promise(function(res){var o=document.getElement
 function showWarnMsg(msg){return new Promise(function(res){var o=document.getElementById('commonOverlay');if(!o){alert(msg);return res(true)}var b=document.getElementById('commonBoxContent');document.getElementById('commonConfirmBtns').style.display='none';o.classList.remove('show');void o.offsetWidth;b.style.cssText='width:auto;height:auto;min-width:260px;max-width:90vw;background:#fff!important;border-radius:16px;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;transform:scale(.9);opacity:1';b.innerHTML='<div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:26px">⚠️</div><div style="font-size:18px;font-weight:800;color:#111;line-height:1.4;text-align:right">'+msg+'</div>';o.classList.add('show');o.style.background='rgba(0,0,0,.25)';var close=function(){o.classList.remove('show');o.style.background='transparent';b.style.cssText='';o.onclick=null;res(true)};setTimeout(close,1800);o.onclick=function(e){if(e.target===o)close()}})}
 window.showWarnMsg=showWarnMsg;
 (function(){var _orig=Number.prototype.toLocaleString;Number.prototype.toLocaleString=function(locales,options){return _orig.call(this,'en-US',options)}})();
+
+// ===== قفل اشتراك الدفتر =====
+(function(){
+  var page=location.pathname.split('/').pop().toLowerCase();
+  if(page==='login.html'||page==='admin.html')return;
+  function lock(msg,btnText,url){
+    function show(){
+      if(document.getElementById('daftarLock'))return;
+      var d=document.createElement('div');
+      d.id='daftarLock';
+      d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:999999;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl';
+      d.innerHTML='<div style="background:#fff;border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">'
+        +'<div style="font-size:64px;line-height:1.2">🔒</div>'
+        +'<div style="font-size:23px;font-weight:900;color:#0f172a;margin:8px 0">الدفتر مقفل</div>'
+        +'<div style="font-size:17px;font-weight:700;color:#475569;line-height:1.6">'+msg+'</div>'
+        +'<button id="daftarLockBtn" style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:19px;font-weight:900;cursor:pointer;font-family:system-ui">'+btnText+'</button>'
+        +'</div>';
+      document.body.appendChild(d);
+      document.getElementById('daftarLockBtn').onclick=function(){location.href=url};
+    }
+    if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
+  }
+  function check(){
+    try{
+      var client=window.supabase.createClient('https://epiyxiedashqzpltaklc.supabase.co','sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ');
+      client.auth.getUser().then(function(res){
+        var user=res&&res.data?res.data.user:null;
+        if(!user){lock('سجل دخول أولاً مشان تستعمل الدفتر','تسجيل الدخول','login.html');return}
+        if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com')return;
+        client.from('app_users').insert({user_id:user.id,app:'daftar'}).then(function(){},function(){});
+        client.from('subscriptions').select('*').eq('user_id',user.id).eq('app','daftar').order('created_at',{ascending:false}).limit(1).maybeSingle().then(function(r){
+          var s=r?r.data:null;
+          var ok=!!s&&s.status==='active'&&!(s.plan&&String(s.plan).indexOf('lifetime')===-1&&s.end_date&&s.end_date<new Date().toISOString().substring(0,10));
+          if(!ok)lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar');
+        },function(){lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar')});
+      },function(){lock('سجل دخول أولاً مشان تستعمل الدفتر','تسجيل الدخول','login.html')});
+    }catch(e){lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar')}
+  }
+  if(window.supabase&&window.supabase.createClient){check()}
+  else{
+    var sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    sc.onload=check;
+    sc.onerror=function(){lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar')};
+    document.head.appendChild(sc);
+  }
+})();
