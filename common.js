@@ -98,7 +98,7 @@ window.showWarnMsg=showWarnMsg;
     if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com')return;
     client.from('active_sessions').select('*').eq('user_id',user.id).maybeSingle().then(function(r){
       var s=r&&r.data;
-      var fresh=s&&(Date.now()-new Date(s.last_seen).getTime()<70000);
+      var fresh=s&&(Date.now()-new Date(s.last_seen).getTime()<20000);
       if(fresh&&s.device_id!==deviceId){lockDevice();return}
       client.from('active_sessions').upsert({user_id:user.id,device_id:deviceId,last_seen:new Date().toISOString()}).then(function(){},function(){});
     },function(){});
@@ -136,7 +136,7 @@ window.showWarnMsg=showWarnMsg;
       user=res&&res.data?res.data.user:null;
       if(!user)return;
       heartbeat();pull();push();
-      setInterval(heartbeat,20000);
+      setInterval(heartbeat,8000);
       setInterval(push,15000);
       window.addEventListener('online',function(){heartbeat();push();pull()});
     },function(){});
