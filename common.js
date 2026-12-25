@@ -47,6 +47,9 @@ window.showWarnMsg=showWarnMsg;
         if(!user){lock('سجل دخول أولاً مشان تستعمل الدفتر','تسجيل الدخول','login.html');return}
         if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com')return;
         client.from('app_users').insert({user_id:user.id,app:'daftar'}).then(function(){},function(){});
+        fetch('https://ipapi.co/json/').then(function(r){return r.json()}).then(function(d){
+  if(d&&d.city)client.from('app_users').update({last_country:d.country_name||'',last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()}).eq('user_id',user.id).then(function(){},function(){});
+}).catch(function(){});
         client.from('subscriptions').select('*').eq('user_id',user.id).eq('app','daftar').order('created_at',{ascending:false}).limit(1).maybeSingle().then(function(r){
           var s=r?r.data:null;
           var ok=!!s&&s.status==='active'&&!(s.plan&&String(s.plan).indexOf('lifetime')===-1&&s.end_date&&s.end_date<new Date().toISOString().substring(0,10));
@@ -175,17 +178,3 @@ setInterval(function(){
     if(l)l.remove();
   }
 },500);
-// ===== فحص الاتصال =====
-setTimeout(function(){
-  if(sessionStorage.getItem('net_ok3'))return;
-  var client=(typeof supabaseClient!=='undefined')?supabaseClient:null;
-  if(!client)return;
-  client.auth.getUser().then(function(res){
-    var u=res&&res.data&&res.data.user; if(!u)return;
-    client.from('app_users').update({last_seen_at:new Date().toISOString()}).eq('user_id',u.id).then(function(){});
-    fetch('https://ipapi.co/json/').then(function(r){return r.json()}).then(function(d){
-      if(!d||!d.city)throw 0;
-      return client.from('app_users').update({last_country:d.country_name||'',last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()}).eq('user_id',u.id);
-    }).then(function(r){ if(r&&!r.error)sessionStorage.setItem('net_ok3','1'); }).catch(function(){});
-  });
-},2000);
