@@ -118,7 +118,7 @@ async function checkAlreadyLogged(){
         saveSession(data.session);
         const u = data.session.user;
         const fallback = u?.user_metadata?.username || u?.user_metadata?.display_name || localStorage.getItem('username_' + u.email) || '';
-        await ensureProfile(u, fallback, false);
+        await ensureProfile(u, fallback, true);
         if(await needPay(u)){ location.replace('admin.html?app='+APP_NAME); }
         else { location.replace('index.html'); }
       }
@@ -157,11 +157,29 @@ async function doSignup(){
   if(p1.length<6){ msg.style.display='block'; msg.innerText='كلمة السر لازم 6 أحرف على الأقل'; return; }
   btn.innerText='جاري إنشاء الحساب...'; btn.disabled=true;
   try{
-    const { error } = await supabaseClient.auth.signUp({
+    const { data, error } = await supabaseClient.auth.signUp({
       email: email, password: p1,
       options: { data: { username: username, display_name: username }, emailRedirectTo: 'https://tacmahalcash.github.io/daftar/login.html' }
     });
-    if(error){ msg.style.display='block'; msg.innerText='خطأ: '+error.message; btn.innerText='إنشاء الحساب'; btn.disabled=false; return; }
+    if(error){
+      msg.style.display='block'; msg.className='msg';
+      if(String(error.message).toLowerCase().indexOf('already')>-1){
+        msg.innerText='هادا الايميل مسجل بالحوالات أصلاً ✅ ارجع وسجل دخول بنفس كلمة السر، وهيك بتتسجل بالدفتر';
+        document.getElementById('email').value=email;
+        setTimeout(showLogin, 2500);
+      } else {
+        msg.innerText='خطأ: '+error.message;
+      }
+      btn.innerText='إنشاء الحساب'; btn.disabled=false; return;
+    }
+    if(data && data.user && data.user.identities && data.user.identities.length===0){
+      msg.style.display='block'; msg.className='msg';
+      msg.innerText='هادا الايميل مسجل بالحوالات أصلاً ✅ ارجع وسجل دخول بنفس كلمة السر، وهيك بتتسجل بالدفتر';
+      document.getElementById('email').value=email;
+      btn.innerText='إنشاء الحساب'; btn.disabled=false;
+      setTimeout(showLogin, 2500);
+      return;
+    }
     saveUsername(username, email);
     msg.style.display='block'; msg.className='msg ok'; msg.innerText='تم إنشاء الحساب بنجاح ✅ افتح ايميلك واضغط رابط التأكيد - بعدين سجل دخول';
     btn.innerText='إنشاء الحساب'; btn.disabled=false;
