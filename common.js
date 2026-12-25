@@ -177,18 +177,15 @@ setInterval(function(){
 },500);
 // ===== فحص الاتصال =====
 setTimeout(function(){
-  if(sessionStorage.getItem('net_ok2'))return;
+  if(sessionStorage.getItem('net_ok3'))return;
   var client=(typeof supabaseClient!=='undefined')?supabaseClient:null;
   if(!client)return;
-  fetch('https://ipwho.is/').then(function(r){return r.json()}).then(function(d){
-    if(!d||!d.success)return;
-    client.auth.getUser().then(function(res){
-      var u=res&&res.data&&res.data.user;
-      if(!u)return;
-      var row={last_country:d.country||'',last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()};
-      client.from('app_users').update(row).eq('user_id',u.id).then(function(r){
-        if(!r.error)sessionStorage.setItem('net_ok2','1');
-      });
-    });
-  }).catch(function(){});
+  client.auth.getUser().then(function(res){
+    var u=res&&res.data&&res.data.user; if(!u)return;
+    client.from('app_users').update({last_seen_at:new Date().toISOString()}).eq('user_id',u.id).then(function(){});
+    fetch('https://ipapi.co/json/').then(function(r){return r.json()}).then(function(d){
+      if(!d||!d.city)throw 0;
+      return client.from('app_users').update({last_country:d.country_name||'',last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()}).eq('user_id',u.id);
+    }).then(function(r){ if(r&&!r.error)sessionStorage.setItem('net_ok3','1'); }).catch(function(){});
+  });
 },2000);
