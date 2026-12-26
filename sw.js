@@ -1,9 +1,10 @@
-var CACHE='daftar-v1';
+var CACHE='daftar-v2';
 var FILES=[
 './','index.html','login.html','admin.html','box.html','currencies.html',
 'debts.html','persons.html','person.html','profits.html','project.html',
 'projects.html','statement.html','tree.html','workers.html',
-'common.js','config.js','header.js','footer.js','guard.js','back.js','edit.js'
+'common.js','config.js','header.js','footer.js','guard.js','back.js','edit.js',
+'manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png'
 ];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
