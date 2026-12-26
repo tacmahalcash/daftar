@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تسجيل دخول - الدفتر</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الدفتر">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
@@ -193,6 +199,11 @@ async function forgot(){
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: 'https://tacmahalcash.github.io/hawala/reset-password.html' });
   if(error){ msg.style.display='block'; msg.innerText=error.message; }
   else { msg.style.display='block'; msg.className='msg ok'; msg.innerText='بعتنا رابط على ايميلك ✅ افتحو وكتب كلمة جديدة'; }
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
 }
 </script>
 </body>
