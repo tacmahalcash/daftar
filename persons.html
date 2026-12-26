@@ -80,19 +80,23 @@ async function delPerson(e,name){e.stopPropagation();
 }
 function render(){
  var tx=load('daftar_tx','[]'),names=load('daftar_persons','[]'),jobs=load('daftar_person_jobs','{}');
- tx.forEach(function(t){if(t.type==='masrouf'&&!t.worker&&t.to&&names.indexOf(t.to)===-1)names.push(t.to)});
+ tx.forEach(function(t){if(((t.type==='masrouf'&&!t.worker)||t.type==='personPayment')&&t.to&&names.indexOf(t.to)===-1)names.push(t.to)});
  var box=document.getElementById('list');
  if(!names.length){box.innerHTML='<div class="card empty">لا يوجد اصحاب مهن</div>';return}
  box.innerHTML=names.map(function(name){
-  var mine=tx.filter(function(t){return t.type==='masrouf'&&!t.worker&&t.to===name});
+  var mine=tx.filter(function(t){return t.to===name&&((t.type==='masrouf'&&!t.worker)||t.type==='personPayment')});
   var cs=[];mine.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
   var tiles=cs.map(function(c){
    var total=0,paid=0;
-   mine.forEach(function(t){if(t.currency!==c)return;total+=Number(t.amount);paid+=paidOf(t)});
-   if(!total)return '';
+   mine.forEach(function(t){
+    if(t.currency!==c)return;
+    if(t.type==='masrouf'){total+=Number(t.amount);paid+=paidOf(t)}
+    else paid+=Number(t.amount);
+   });
+   if(!total&&!paid)return '';
    var debt=total-paid;
    return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
-   +'<div class="baqi '+(debt>0?'red':'green')+'">'+(debt>0?'له '+fmt(debt):'خالص')+'</div>'
+   +'<div class="baqi '+(debt>0?'red':'green')+'">'+(debt>0?'له '+fmt(debt):debt<0?'لنا '+fmt(-debt):'خالص')+'</div>'
    +'<div class="small">المجموع: '+fmt(total)+'<br>دفعت: <span class="green">'+fmt(paid)+'</span></div></div>';
   }).filter(Boolean);
   var enc=encodeURIComponent(name);
