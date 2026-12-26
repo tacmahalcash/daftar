@@ -1,10 +1,13 @@
 {
   "name": "الدفتر",
   "short_name": "الدفتر",
+  "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
   "background_color": "#0f766e",
   "theme_color": "#0f766e",
   "icons": [

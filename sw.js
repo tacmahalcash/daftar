@@ -1,34 +1,44 @@
-var CACHE='daftar-v2';
-var FILES=[
-'./','index.html','login.html','admin.html','box.html','currencies.html',
-'debts.html','persons.html','person.html','profits.html','project.html',
-'projects.html','statement.html','tree.html','workers.html',
-'common.js','config.js','header.js','footer.js','guard.js','back.js','edit.js',
-'manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png'
+const CACHE = 'daftar-v2';
+const FILES = [
+  './',
+  './index.html',
+  './manifest.json',
+  './common.js',
+  './header.js',
+  './footer.js',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png'
 ];
-self.addEventListener('install',function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){
-    return Promise.all(FILES.map(function(f){return c.add(f).catch(function(){})}));
-  }).then(function(){return self.skipWaiting()}));
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c =>
+      Promise.allSettled(FILES.map(f => c.add(f)))
+    )
+  );
+  self.skipWaiting();
 });
-self.addEventListener('activate',function(e){
-  e.waitUntil(caches.keys().then(function(keys){
-    return Promise.all(keys.filter(function(k){return k!==CACHE}).map(function(k){return caches.delete(k)}));
-  }).then(function(){return self.clients.claim()}));
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(k => k !== CACHE).map(k => caches.delete(k))
+      ))
+      .then(() => clients.claim())
+  );
 });
-self.addEventListener('fetch',function(e){
-  if(e.request.method!=='GET')return;
-  var url=new URL(e.request.url);
-  if(url.hostname.indexOf('supabase.co')>-1)return;
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(function(r){
-      var copy=r.clone();
-      caches.open(CACHE).then(function(c){c.put(e.request,copy)});
-      return r;
-    }).catch(function(){
-      return caches.match(e.request,{ignoreSearch:true}).then(function(m){
-        return m||caches.match('index.html');
-      });
-    })
+    fetch(e.request)
+      .then(r => {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return r;
+      })
+      .catch(() => caches.match(e.request))
   );
 });

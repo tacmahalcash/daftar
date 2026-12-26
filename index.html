@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>دفتر المتعهد</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f766e">
@@ -38,7 +39,9 @@ textarea{height:40px}
 #footer a{font-size:14px!important}
 #footer a .pill svg{width:24px!important;height:24px!important}
 @media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px)}#footer a{font-size:16px!important}}
-</style></head><body>
+</style>
+</head>
+<body>
 <div id="header"></div>
 <div class="wrap">
 <div class="typeRow">
@@ -215,4 +218,11 @@ dDate.value=todayStr();fillProj();fillCurr();
 var q=new URLSearchParams(location.search);
 if(q.get('project'))dProj.value=q.get('project');
 if(q.get('type'))setType(q.get('type'));
-</script></body></html>
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+</body>
+</html>
