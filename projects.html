@@ -23,11 +23,23 @@ button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;b
 .debts{text-align:center;color:#dc2626;font-weight:bold;margin-top:8px}
 .sup{text-align:center;font-weight:bold;margin-top:8px;color:#0f766e}
 .supBtn{width:100%;margin-top:8px;padding:8px;font-size:14px}
+.reportBtn{width:100%;margin-top:8px;padding:10px;font-size:15px}
 .empty{text-align:center;color:#64748b;padding:18px}
 #bab,#supBab{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:60000;padding:16px}
 #bab.show,#supBab.show{display:flex}.babBox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:360px}
 .babBox b{font-size:18px;color:#0f766e}.babBtns{display:flex;gap:8px;margin-top:14px}
 .babBtns button{flex:1;padding:12px}.babBtns .cancel{background:#e2e8f0;color:#0f172a}
+#reportOverlay{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:99999;display:none;overflow-y:auto;padding:14px}
+#reportOverlay.show{display:block}
+.reportBox{background:#f1f5f9;border-radius:16px;max-width:800px;margin:0 auto;padding:16px}
+.reportHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.reportHead b{font-size:20px;color:#0f766e}
+.reportClose{width:42px;height:42px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-size:20px;font-weight:bold;cursor:pointer;padding:0}
+.repCat{background:#fff;border:2px solid #0f766e;border-radius:12px;padding:12px;margin:10px 0}
+.repCatTitle{font-size:18px;font-weight:900;color:#0f766e;margin-bottom:6px}
+.repTotal{font-size:17px;font-weight:900;color:#dc2626}
+.repSub{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-weight:bold}
+.repSub span:last-child{white-space:nowrap;color:#dc2626}
 @media(min-width:700px){#list{grid-template-columns:1fr 1fr}body{padding-bottom:64px}}
 @media(min-width:1000px){#list{grid-template-columns:1fr 1fr 1fr}}
 </style></head><body>
@@ -45,6 +57,10 @@ button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;b
 <label>المبلغ المسحوب</label><input id="supAmt" type="number" inputmode="numeric" placeholder="المبلغ">
 <div class="babBtns"><button onclick="saveSup()">حفظ</button>
 <button class="cancel" onclick="supBab.classList.remove('show')">إلغاء</button></div></div></div>
+<div id="reportOverlay"><div class="reportBox">
+<div class="reportHead"><b id="reportTitle">📊 تقرير المشروع</b><button class="reportClose" onclick="document.getElementById('reportOverlay').classList.remove('show')">✕</button></div>
+<div id="reportBody"></div>
+</div></div>
 <div id="footer"></div>
 <script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
 <script>
@@ -94,6 +110,38 @@ async function saveSup(){
  localStorage.setItem('daftar_tx',JSON.stringify(tx));
  supBab.classList.remove('show');render();await showCheck();
 }
+function showReport(e,id){
+ e.stopPropagation();
+ var proj=load('daftar_projects').find(function(p){return String(p.id)===String(id)});
+ var tx=load('daftar_tx').filter(function(t){return String(t.projectId)===String(id)&&t.type==='masrouf'});
+ var cats={};
+ tx.forEach(function(t){
+  var cat=t.cat||'مصروف',sub=t.sub||'بدون فرع',cur=t.currency||'';
+  if(!cats[cat])cats[cat]={};
+  if(!cats[cat][cur])cats[cat][cur]={total:0,count:0,subs:{}};
+  cats[cat][cur].total+=Number(t.amount||0);
+  cats[cat][cur].count++;
+  cats[cat][cur].subs[sub]=(cats[cat][cur].subs[sub]||0)+Number(t.amount||0);
+ });
+ var grand={};
+ var html=Object.keys(cats).sort().map(function(cat){
+  var inner=Object.keys(cats[cat]).map(function(cur){
+   var d=cats[cat][cur];
+   grand[cur]=(grand[cur]||0)+d.total;
+   var subs=Object.keys(d.subs).sort(function(a,b){return d.subs[b]-d.subs[a]}).map(function(s){
+    return '<div class="repSub"><span>'+s+'</span><span>'+fmt(d.subs[s])+' '+currName(cur)+'</span></div>';
+   }).join('');
+   return '<div class="repTotal">'+cat+': '+fmt(d.total)+' '+currName(cur)+' <small style="color:#64748b">('+d.count+' عملية)</small></div>'+subs;
+  }).join('<hr style="border:0;border-top:1px solid #e2e8f0">');
+  return '<div class="repCat"><div class="repCatTitle">🧾 '+cat+'</div>'+inner+'</div>';
+ }).join('');
+ var totals=Object.keys(grand).map(function(cur){
+  return '<div class="repSub"><span>مجموع المصاريف</span><span>'+fmt(grand[cur])+' '+currName(cur)+'</span></div>';
+ }).join('');
+ reportTitle.textContent='📊 تقرير '+(proj?proj.name:'المشروع');
+ reportBody.innerHTML=html?('<div class="repCat"><div class="repCatTitle">المجموع الكلي</div>'+totals+'</div>'+html):'<div class="empty">لسا ما في مصاريف بهالمشروع</div>';
+ document.getElementById('reportOverlay').classList.add('show');
+}
 function render(){
  var a=load('daftar_projects'),tx=load('daftar_tx'),box=document.getElementById('list');
  if(!a.length){box.innerHTML='<div class="card empty">لا يوجد مشاريع</div>';return}
@@ -129,7 +177,8 @@ function render(){
   +'<div>'+(p.owner||'')+'</div>'
   +(tiles.length?'<div class="currs" style="grid-template-columns:repeat('+tiles.length+',1fr)">'+tiles.join('')+'</div>':'')
   +'<div class="sup">نسبة الإشراف: '+(sup?sup+'%':'غير محددة')+'</div>'
-  +'<div class="debts">الديون: '+(debtTxt.length?debtTxt.join(' + '):'0')+'</div></div>';
+  +'<div class="debts">الديون: '+(debtTxt.length?debtTxt.join(' + '):'0')+'</div>'
+  +'<button class="reportBtn" onclick="showReport(event,'+p.id+')">📊 التقارير</button></div>';
  }).join('');
 }
 render();
