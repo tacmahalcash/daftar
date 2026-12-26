@@ -37,12 +37,10 @@ html,body{height:100%;overflow:hidden}
 textarea{height:40px}
 #footer a{font-size:14px!important}
 #footer a .pill svg{width:24px!important;height:24px!important}
-#installBtn{display:none;width:100%;margin-top:6px;background:#0f172a}
 @media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px)}#footer a{font-size:16px!important}}
 </style></head><body>
 <div id="header"></div>
 <div class="wrap">
-<button id="installBtn" onclick="installApp()">📲 تثبيت الدفتر عالشاشة</button>
 <div class="typeRow">
 <button id="btnM" class="on" onclick="setType('masrouf')">مصروف</button>
 <button id="btnQ" onclick="setType('qabda')">قبضة</button>
@@ -86,22 +84,6 @@ textarea{height:40px}
 <div id="footer"></div>
 <script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
 <script>
-var deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',function(e){
- e.preventDefault();deferredPrompt=e;
- document.getElementById('installBtn').style.display='block';
-});
-function installApp(){
- if(!deferredPrompt)return;
- deferredPrompt.prompt();
- deferredPrompt.userChoice.then(function(){
-  deferredPrompt=null;
-  document.getElementById('installBtn').style.display='none';
- });
-}
-window.addEventListener('appinstalled',function(){
- document.getElementById('installBtn').style.display='none';
-});
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 var dType='masrouf',dSubType='known',dKind='person',TREE;
