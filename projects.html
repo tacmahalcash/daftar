@@ -147,22 +147,35 @@ function render(){
  if(!a.length){box.innerHTML='<div class="card empty">لا يوجد مشاريع</div>';return}
  box.innerHTML=a.map(function(p){
   var sup=Number(p.sup)||0;
-  var cs=p.currencies&&p.currencies.length?p.currencies:getMyCurrencies().map(function(c){return c.code});
+  var cs=p.currencies&&p.currencies.length?p.currencies.slice():getMyCurrencies().map(function(c){return c.code});
+  tx.forEach(function(t){
+   if(String(t.projectId)!==String(p.id))return;
+   if(t.currency&&cs.indexOf(t.currency)===-1)cs.push(t.currency);
+   if(t.type==='exchange'&&t.toCurrency&&cs.indexOf(t.toCurrency)===-1)cs.push(t.toCurrency);
+  });
   var debtTxt=[];
   var tiles=cs.map(function(c){
-    var q=0,m=0,debt=0,supOut=0;
+    var q=0,m=0,debt=0,supOut=0,xOut=0,xIn=0;
     tx.forEach(function(t){
-      if(String(t.projectId)!==String(p.id)||t.currency!==c)return;
+      if(String(t.projectId)!==String(p.id))return;
+      if(t.type==='exchange'){
+        if(t.currency===c)xOut+=Number(t.amount);
+        if(t.toCurrency===c)xIn+=Number(t.toAmount);
+        return;
+      }
+      if(t.currency!==c)return;
       if(t.type==='qabda')q+=Number(t.amount);
       else if(t.type==='sup')supOut+=Number(t.amount);
-      else{m+=Number(t.amount);debt+=Number(t.amount)-paidOf(t)}
+      else if(t.type==='masrouf'){m+=Number(t.amount);debt+=Number(t.amount)-paidOf(t)}
     });
     if(debt>0)debtTxt.push(currName(c)+' '+fmt(debt));
-    if(!q&&!m)return '';
-    var b=q-m,supTotal=q*sup/100,supBaqi=supTotal-supOut;
+    if(!q&&!m&&!xOut&&!xIn&&!supOut)return '';
+    var b=q-m-xOut+xIn,supTotal=q*sup/100,supBaqi=supTotal-supOut;
     return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
     +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
     +'<div class="small">قبضت: <span class="green">'+fmt(q)+'</span><br>مصروف: <span class="red">'+fmt(m)+'</span>'
+    +(xOut?'<br>صرفت تصريف: <span class="red">'+fmt(xOut)+'</span>':'')
+    +(xIn?'<br>إجاني تصريف: <span class="green">'+fmt(xIn)+'</span>':'')
     +(sup?'<br>إشراف '+sup+'%: <span class="teal">'+fmt(supTotal)+'</span>'
     +'<br>مسحوب من الإشراف: <span class="teal">'+fmt(supOut)+'</span>'
     +'<br>باقي الإشراف: <span class="teal">'+fmt(supBaqi)+'</span>':'')
