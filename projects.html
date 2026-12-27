@@ -29,9 +29,9 @@ button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;b
 #bab.show,#supBab.show{display:flex}.babBox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:360px}
 .babBox b{font-size:18px;color:#0f766e}.babBtns{display:flex;gap:8px;margin-top:14px}
 .babBtns button{flex:1;padding:12px}.babBtns .cancel{background:#e2e8f0;color:#0f172a}
-#reportOverlay{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:99999;display:none;overflow-y:auto;padding:14px}
+#reportOverlay{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:100001;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 110px}
 #reportOverlay.show{display:block}
-.reportBox{background:#f1f5f9;border-radius:16px;max-width:800px;margin:0 auto;padding:16px}
+.reportBox{background:#f1f5f9;border-radius:16px;max-width:800px;margin:0 auto 40px;padding:16px}
 .reportHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
 .reportHead b{font-size:20px;color:#0f766e;flex:1}
 .reportBtns{display:inline-flex;gap:8px;align-items:center}
@@ -126,6 +126,7 @@ async function shareReportPdf(){
  clone.style.right='-10000px';
  clone.style.width='800px';
  clone.style.maxWidth='800px';
+ clone.style.margin='0';
  document.body.appendChild(clone);
  try{
   var blob=await html2pdf().set({
