@@ -10,6 +10,10 @@ h1{text-align:center;color:#0f766e;font-size:20px;margin:0 0 8px}
 input{width:100%;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;background:#eaf2fa;font-weight:bold;outline:none}
 label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
 button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
+.searchRow{display:flex;gap:6px;margin-bottom:10px}
+.searchRow input{flex:1;min-width:0}
+.clearSearch{width:44px;padding:10px 0;font-size:16px;background:#e2e8f0;color:#0f172a}
+.count{color:#64748b;font-weight:bold;font-size:13px;margin:4px 0}
 #list{display:grid;grid-template-columns:1fr;gap:10px}
 .person{cursor:pointer;margin:0}
 .head{display:flex;align-items:center;gap:8px}
@@ -32,6 +36,8 @@ button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;b
 <div id="header"></div><div class="wrap">
 <h1>أصحاب المهن</h1>
 <button style="width:100%;margin-bottom:12px" onclick="openBab()">+ إضافة صاحب مهنة</button>
+<div class="searchRow"><input id="fSearch" placeholder="🔍 ابحث بالاسم أو المهنة..." oninput="render()"><button class="clearSearch" title="مسح البحث" onclick="clearSearch()">✕</button></div>
+<div class="count" id="fCount"></div>
 <div id="list"></div></div>
 <div id="bab"><div class="babBox"><b id="babTitle">صاحب مهنة جديد</b>
 <label>الاسم</label><input id="pName" placeholder="مثال: أبو محمد">
@@ -46,6 +52,7 @@ function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c}
 function load(k,d){try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}}
 function fmt(n){return Number(n||0).toLocaleString()}
 function paidOf(t){return t.paid!==undefined?Number(t.paid):(t.method==='دين'?0:Number(t.amount))}
+function clearSearch(){fSearch.value='';render();fSearch.focus()}
 function openBab(){editOld=null;babTitle.textContent='صاحب مهنة جديد';pName.value='';pJob.value='';bab.classList.add('show');setTimeout(function(){pName.focus()},100)}
 function editPerson(e,name){
  e.stopPropagation();editOld=name;
@@ -81,9 +88,13 @@ async function delPerson(e,name){e.stopPropagation();
 function render(){
  var tx=load('daftar_tx','[]'),names=load('daftar_persons','[]'),jobs=load('daftar_person_jobs','{}');
  tx.forEach(function(t){if(((t.type==='masrouf'&&!t.worker)||t.type==='personPayment')&&t.to&&names.indexOf(t.to)===-1)names.push(t.to)});
+ var q=fSearch.value.trim();
+ var shown=q?names.filter(function(name){return (name+' '+(jobs[name]||'')).indexOf(q)>-1}):names;
+ fCount.textContent='طالع '+shown.length+' من '+names.length;
  var box=document.getElementById('list');
  if(!names.length){box.innerHTML='<div class="card empty">لا يوجد اصحاب مهن</div>';return}
- box.innerHTML=names.map(function(name){
+ if(!shown.length){box.innerHTML='<div class="card empty">ما في حدا مطابق للبحث</div>';return}
+ box.innerHTML=shown.map(function(name){
   var mine=tx.filter(function(t){return t.to===name&&((t.type==='masrouf'&&!t.worker)||t.type==='personPayment')});
   var cs=[];mine.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
   var tiles=cs.map(function(c){
