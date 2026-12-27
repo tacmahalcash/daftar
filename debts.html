@@ -1,3 +1,4 @@
+تمام معلم، لقيتها. تقرير الديون كان لسا عم يحسب الإشراف من المصروف. صلحتو للمقبوض، وهي `debts.html` كامل:
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>ديون المشروع</title>
@@ -123,12 +124,12 @@ function getSup(){
  var per={};
  load('daftar_tx').forEach(function(t){
   if(String(t.projectId)!==String(pid))return;
-  if(t.type==='masrouf'){per[t.currency]=per[t.currency]||{exp:0,out:0};per[t.currency].exp+=Number(t.amount)}
-  else if(t.type==='sup'){per[t.currency]=per[t.currency]||{exp:0,out:0};per[t.currency].out+=Number(t.amount)}
+  if(t.type==='qabda'){per[t.currency]=per[t.currency]||{q:0,out:0};per[t.currency].q+=Number(t.amount)}
+  else if(t.type==='sup'){per[t.currency]=per[t.currency]||{q:0,out:0};per[t.currency].out+=Number(t.amount)}
  });
  return Object.keys(per).map(function(c){
-  var earned=per[c].exp*sup/100;
-  return {curr:c,sup:sup,exp:per[c].exp,earned:earned,out:per[c].out,left:earned-per[c].out};
+  var earned=per[c].q*sup/100;
+  return {curr:c,sup:sup,q:per[c].q,earned:earned,out:per[c].out,left:earned-per[c].out};
  }).filter(function(s){return s.earned||s.out});
 }
 function debtSums(debts){
@@ -230,8 +231,9 @@ function render(){
  +sups.map(function(s){
   return '<div class="card"><div class="debtHead"><b>إلي</b>'
   +'<div class="debtAmt teal">باقي الإشراف '+fmt(s.left)+' '+currName(s.curr)+'</div></div>'
-  +'<div class="small">نسبة الإشراف '+s.sup+'% من مصروف '+fmt(s.exp)+' = '+fmt(s.earned)+' | مسحوب: '+fmt(s.out)+'</div></div>';
+  +'<div class="small">نسبة الإشراف '+s.sup+'% من مقبوض '+fmt(s.q)+' = '+fmt(s.earned)+' | مسحوب: '+fmt(s.out)+'</div></div>';
  }).join(''):'';
 }
 render();
 </script></body></html>
+ارفعه، ولازم يطلع بتقرير ديون تل الرمان إشراف الدولار *2,265* بس، والسوري والتركي ما يطلعلن إشراف. جرّب وقلي.
