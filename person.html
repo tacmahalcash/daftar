@@ -15,6 +15,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .backCircle{background:#0f766e}
 .backCircle svg{width:24px;height:24px;fill:#fff}
 .job{text-align:center;color:#64748b;font-weight:bold;margin:2px 0 10px}
+.period{text-align:center;color:#0f766e;font-weight:bold;margin:0 0 6px}
 .card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
 #summary{display:grid;gap:10px;margin:10px 0;width:100%}
 .curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
@@ -64,6 +65,7 @@ label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
 <div></div>
 </div>
 <div class="job" id="pJob"></div>
+<div class="period" id="pPeriod"></div>
 <div id="summary"></div>
 <button class="payBtn noPdf" onclick="openBab()">💵 دفعة له من الدين</button>
 <div class="card"><b style="color:#0f766e">حسابو</b>
@@ -97,6 +99,9 @@ payDate.value=todayStr();
 var defFrom='',defTo='',filtersInit=false;
 function openBab(){payAmt.value='';bab.classList.add('show');setTimeout(function(){payAmt.focus()},100)}
 function clearSearch(){fSearch.value='';render();fSearch.focus()}
+function isFiltering(){return !!(fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo)}
+function periodTxt(){return 'من '+(fFrom.value||'البداية')+' إلى '+(fTo.value||'اليوم')+(fSearch.value.trim()?' | بحث: '+fSearch.value.trim():'')}
+function myTx(){return load('daftar_tx','[]').filter(function(t){return t.to===name&&(t.type==='masrouf'||t.type==='personPayment')})}
 function matchTx(t,projects){
  var q=fSearch.value.trim();
  var d=t.date?String(t.date).slice(0,10):'';
@@ -116,8 +121,7 @@ async function payDebt(){
  localStorage.setItem('daftar_tx',JSON.stringify(tx));
  bab.classList.remove('show');render();await showCheck();
 }
-function totals(){
- var tx=load('daftar_tx','[]').filter(function(t){return t.to===name&&(t.type==='masrouf'||t.type==='personPayment')});
+function totals(tx){
  var cs=[];tx.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
  return cs.map(function(c){
   var total=0,paid=0,adv=0;
@@ -130,14 +134,18 @@ function totals(){
  }).filter(function(g){return g.total||g.paid});
 }
 function shareWhats(){
+ var projects=load('daftar_projects','[]');
+ var shown=myTx().filter(function(t){return matchTx(t,projects)});
  var lines=['📄 حساب '+name+(pJob.textContent?' - '+pJob.textContent:'')];
- totals().forEach(function(g){
+ if(isFiltering())lines.push(periodTxt());
+ totals(shown).forEach(function(g){
   lines.push('','💱 '+currName(g.curr));
   lines.push('المجموع: '+fmt(g.total)+' '+currName(g.curr));
   lines.push('دفعت: '+fmt(g.paid)+' '+currName(g.curr));
   if(g.adv)lines.push('سحب على الحساب: '+fmt(g.adv)+' '+currName(g.curr));
   lines.push(g.debt>0?'الباقي لكم '+fmt(g.debt)+' '+currName(g.curr):g.debt<0?'الباقي علينا '+fmt(-g.debt)+' '+currName(g.curr):'خالص ✅');
  });
+ if(!shown.length)lines.push('','ما في عمليات بهالفترة');
  window.open('https://web.whatsapp.com/send?text='+encodeURIComponent(lines.join('\n')),'_blank');
 }
 function flipWords(root,toOwner){
@@ -186,7 +194,7 @@ function acts(t){
  +'<button title="حذف" onclick="delTxAsk('+t.id+',render)">🗑️</button></div>';
 }
 function render(){
- var tx=load('daftar_tx','[]').filter(function(t){return t.to===name&&(t.type==='masrouf'||t.type==='personPayment')});
+ var tx=myTx();
  if(!filtersInit){
   filtersInit=true;
   var dates=tx.map(function(t){return t.date?String(t.date).slice(0,10):''}).filter(Boolean).sort();
@@ -196,7 +204,8 @@ function render(){
   fTo.value=defTo;
  }
  var projects=load('daftar_projects','[]');
- var tiles=totals().map(function(g){
+ var shown=tx.filter(function(t){return matchTx(t,projects)});
+ var tiles=totals(shown).map(function(g){
   return '<div class="curr"><div class="currName">'+currName(g.curr)+'</div>'
   +'<div class="baqi '+(g.debt>0?'red':'green')+'">'+(g.debt>0?'له '+fmt(g.debt):g.debt<0?'لنا '+fmt(-g.debt):'خالص')+'</div>'
   +'<div class="small">المجموع: '+fmt(g.total)+'<br>دفعت: <span class="green">'+fmt(g.paid)+'</span>'
@@ -204,10 +213,10 @@ function render(){
  });
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
- var filtering=fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo;
- var shown=tx.filter(function(t){return matchTx(t,projects)}).slice().reverse();
+ var filtering=isFiltering();
+ pPeriod.textContent=filtering?periodTxt():'';
  fCount.textContent=filtering?('طالع '+shown.length+' عملية'):'';
- ops.innerHTML=shown.map(function(t){
+ ops.innerHTML=shown.slice().reverse().map(function(t){
   if(t.type==='personPayment'){
    return '<div class="op"><div><b>💵 دفعة من الدين</b><small>'+(t.date||'')+'</small>'+acts(t)+'</div>'
    +'<div class="amt green">دفعت '+fmt(t.amount)+' '+currName(t.currency)+'</div></div>';

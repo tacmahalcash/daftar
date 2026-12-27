@@ -14,6 +14,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .backCircle{background:#0f766e}
 .backCircle svg{width:24px;height:24px;fill:#fff}
 .owner{text-align:center;color:#64748b;font-weight:bold;margin:2px 0 10px}
+.period{text-align:center;color:#0f766e;font-weight:bold;margin:0 0 6px}
 .card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
 #summary{display:grid;gap:10px;margin:10px 0;width:100%}
 .curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
@@ -50,6 +51,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 <div></div>
 </div>
 <div class="owner" id="pOwner"></div>
+<div class="period" id="pPeriod"></div>
 <div id="summary"></div>
 <div class="btns">
 <button onclick="location.href='debts.html?id='+pid">📒 ديون</button>
@@ -74,6 +76,8 @@ var proj=load('daftar_projects').find(function(p){return String(p.id)===String(p
 if(!proj){pTitle.textContent='ما لقيت هالمشروع'}else{pTitle.textContent=proj.name;pOwner.textContent=proj.owner||''}
 var defFrom='',defTo='',filtersInit=false;
 function clearSearch(){fSearch.value='';render();fSearch.focus()}
+function isFiltering(){return !!(fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo)}
+function periodTxt(){return 'من '+(fFrom.value||'البداية')+' إلى '+(fTo.value||'اليوم')+(fSearch.value.trim()?' | بحث: '+fSearch.value.trim():'')}
 function matchTx(t){
  var q=fSearch.value.trim();
  var d=t.date?String(t.date).slice(0,10):'';
@@ -95,15 +99,16 @@ function render(){
   fFrom.value=defFrom;
   fTo.value=defTo;
  }
+ var shownAll=tx.filter(matchTx);
  var sup=proj?Number(proj.sup)||0:0;
  var cs=(proj&&proj.currencies&&proj.currencies.length)?proj.currencies.slice():[];
- tx.forEach(function(t){
+ shownAll.forEach(function(t){
   if(cs.indexOf(t.currency)===-1)cs.push(t.currency);
   if(t.type==='exchange'&&t.toCurrency&&cs.indexOf(t.toCurrency)===-1)cs.push(t.toCurrency);
  });
  var tiles=cs.map(function(c){
   var q=0,m=0,xOut=0,xIn=0,supOut=0;
-  tx.forEach(function(t){
+  shownAll.forEach(function(t){
    if(t.type==='qabda'&&t.currency===c)q+=Number(t.amount);
    else if(t.type==='masrouf'&&t.currency===c)m+=Number(t.amount);
    else if(t.type==='sup'&&t.currency===c)supOut+=Number(t.amount);
@@ -129,8 +134,9 @@ function render(){
  }).filter(Boolean);
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
- var filtering=fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo;
- var shown=tx.filter(matchTx).slice().reverse();
+ var filtering=isFiltering();
+ pPeriod.textContent=filtering?periodTxt():'';
+ var shown=shownAll.slice().reverse();
  if(!filtering)shown=shown.slice(0,20);
  fCount.textContent=filtering?('طالع '+shown.length+' عملية'):'';
  ops.innerHTML=shown.map(function(t){
