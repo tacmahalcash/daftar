@@ -53,22 +53,22 @@ function render(){
   var per={};
   tx.forEach(function(t){
    if(String(t.projectId)!==String(p.id))return;
-   if(t.type==='masrouf'){
-    per[t.currency]=per[t.currency]||{exp:0,supOut:0};
-    per[t.currency].exp+=Number(t.amount);
+   if(t.type==='qabda'){
+    per[t.currency]=per[t.currency]||{q:0,supOut:0};
+    per[t.currency].q+=Number(t.amount);
    }else if(t.type==='sup'){
-    per[t.currency]=per[t.currency]||{exp:0,supOut:0};
+    per[t.currency]=per[t.currency]||{q:0,supOut:0};
     per[t.currency].supOut+=Number(t.amount);
    }
   });
   Object.keys(per).forEach(function(c){
-   var earned=per[c].exp*sup/100;
+   var earned=per[c].q*sup/100;
    var out=per[c].supOut;
    if(!earned&&!out)return;
    totals[c]=totals[c]||{earned:0,out:0};
    totals[c].earned+=earned;
    totals[c].out+=out;
-   rows.push({id:p.id,name:p.name,owner:p.owner||'',sup:sup,currency:c,exp:per[c].exp,earned:earned,out:out,left:earned-out});
+   rows.push({id:p.id,name:p.name,owner:p.owner||'',sup:sup,currency:c,q:per[c].q,earned:earned,out:out,left:earned-out});
   });
  });
  var cs=Object.keys(totals);
@@ -83,10 +83,10 @@ function render(){
  list.innerHTML=rows.map(function(r){
   return '<div class="proj" onclick="location.href=\'project.html?id='+r.id+'\'">'
   +'<div><b>'+r.name+'</b>'
-  +'<small>'+[r.owner,'نسبة الإشراف '+r.sup+'%','مصروف '+fmt(r.exp)+' '+currName(r.currency)].filter(Boolean).join(' | ')+'</small>'
+  +'<small>'+[r.owner,'نسبة الإشراف '+r.sup+'%','مقبوض '+fmt(r.q)+' '+currName(r.currency)].filter(Boolean).join(' | ')+'</small>'
   +'<small>كل الربح: '+fmt(r.earned)+' | مسحوب: '+fmt(r.out)+'</small></div>'
   +'<div class="amt teal">باقي '+fmt(r.left)+'<br><small>'+currName(r.currency)+'</small></div></div>';
- }).join('')||'<div class="empty">لسا ما في أرباح، حط نسبة إشراف لمشروع وسجل مصروف</div>';
+ }).join('')||'<div class="empty">لسا ما في أرباح، حط نسبة إشراف لمشروع وسجل قبضة</div>';
 }
 render();
 </script></body></html>

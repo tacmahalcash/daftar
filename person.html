@@ -91,6 +91,15 @@ function load(k,d){try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){re
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 function fmt(n){return Number(n||0).toLocaleString()}
 function paidOf(t){return t.paid!==undefined?Number(t.paid):(t.method==='دين'?0:Number(t.amount))}
+function normDate(v){
+ if(!v)return '';
+ var s=String(v).slice(0,10);
+ var m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+ if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+ m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+ if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+ return s;
+}
 var name=new URLSearchParams(location.search).get('name')||'';
 pTitle.textContent=name;
 pJob.textContent=load('daftar_person_jobs','{}')[name]||'';
@@ -104,7 +113,7 @@ function periodTxt(){return 'من '+(fFrom.value||'البداية')+' إلى '+(
 function myTx(){return load('daftar_tx','[]').filter(function(t){return t.to===name&&(t.type==='masrouf'||t.type==='personPayment')})}
 function matchTx(t,projects){
  var q=fSearch.value.trim();
- var d=t.date?String(t.date).slice(0,10):'';
+ var d=normDate(t.date);
  if(fFrom.value&&(!d||d<fFrom.value))return false;
  if(fTo.value&&(!d||d>fTo.value))return false;
  if(!q)return true;
@@ -197,7 +206,7 @@ function render(){
  var tx=myTx();
  if(!filtersInit){
   filtersInit=true;
-  var dates=tx.map(function(t){return t.date?String(t.date).slice(0,10):''}).filter(Boolean).sort();
+  var dates=tx.map(function(t){return normDate(t.date)}).filter(Boolean).sort();
   defFrom=dates.length?dates[0]:'';
   defTo=(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10);
   fFrom.value=defFrom;
@@ -215,17 +224,20 @@ function render(){
  summary.innerHTML=tiles.join('');
  var filtering=isFiltering();
  pPeriod.textContent=filtering?periodTxt():'';
- fCount.textContent=filtering?('طالع '+shown.length+' عملية'):'';
- ops.innerHTML=shown.slice().reverse().map(function(t){
+ fCount.textContent='طالع '+shown.length+' عملية';
+ ops.innerHTML=shown.slice().sort(function(a,b){
+  var da=normDate(a.date),db=normDate(b.date);
+  return da<db?1:da>db?-1:b.id-a.id;
+ }).map(function(t){
   if(t.type==='personPayment'){
-   return '<div class="op"><div><b>💵 دفعة من الدين</b><small>'+(t.date||'')+'</small>'+acts(t)+'</div>'
+   return '<div class="op"><div><b>💵 دفعة من الدين</b><small>'+normDate(t.date)+'</small>'+acts(t)+'</div>'
    +'<div class="amt green">دفعت '+fmt(t.amount)+' '+currName(t.currency)+'</div></div>';
   }
   var proj=projects.find(function(p){return String(p.id)===String(t.projectId)});
   var rest=Number(t.amount)-paidOf(t);
   return '<div class="op"><div><b>🧾 '+(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':'')+'</b>'
   +(t.note?'<small>'+t.note+'</small>':'')
-  +'<small>'+[(proj?proj.name:''),t.date||''].filter(Boolean).join(' | ')+'</small>'+acts(t)+'</div>'
+  +'<small>'+[(proj?proj.name:''),normDate(t.date)].filter(Boolean).join(' | ')+'</small>'+acts(t)+'</div>'
   +'<div class="amt">'+(t.advance?'سحبة ':'المبلغ ')+fmt(t.amount)+' '+currName(t.currency)
   +(t.advance?'':'<br><span class="green">دفعت '+fmt(paidOf(t))+'</span>'
   +(rest>0?'<br><span class="red">الباقي له '+fmt(rest)+'</span>':'<br><span class="green">خالص</span>'))

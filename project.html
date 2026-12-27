@@ -57,7 +57,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 <button onclick="location.href='debts.html?id='+pid">📒 ديون</button>
 <button onclick="location.href='statement.html?id='+pid">📄 كشف حساب</button>
 </div>
-<div class="card"><b style="color:#0f766e">آخر العمليات</b>
+<div class="card"><b style="color:#0f766e">العمليات</b>
 <div class="filters">
 <div class="wide"><label>🔍 بحث</label><div class="searchRow"><input id="fSearch" placeholder="اسم، صنف، ملاحظة..." oninput="render()"><button class="clearSearch" title="مسح البحث" onclick="clearSearch()">✕</button></div></div>
 <div><label>من تاريخ</label><input id="fFrom" type="date" onchange="render()"></div>
@@ -71,6 +71,15 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
+function normDate(v){
+ if(!v)return '';
+ var s=String(v).slice(0,10);
+ var m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+ if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+ m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+ if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+ return s;
+}
 var pid=new URLSearchParams(location.search).get('id');
 var proj=load('daftar_projects').find(function(p){return String(p.id)===String(pid)});
 if(!proj){pTitle.textContent='ما لقيت هالمشروع'}else{pTitle.textContent=proj.name;pOwner.textContent=proj.owner||''}
@@ -80,7 +89,7 @@ function isFiltering(){return !!(fSearch.value.trim()||fFrom.value!==defFrom||fT
 function periodTxt(){return 'من '+(fFrom.value||'البداية')+' إلى '+(fTo.value||'اليوم')+(fSearch.value.trim()?' | بحث: '+fSearch.value.trim():'')}
 function matchTx(t){
  var q=fSearch.value.trim();
- var d=t.date?String(t.date).slice(0,10):'';
+ var d=normDate(t.date);
  if(fFrom.value&&(!d||d<fFrom.value))return false;
  if(fTo.value&&(!d||d>fTo.value))return false;
  if(!q)return true;
@@ -93,7 +102,7 @@ function render(){
  var tx=load('daftar_tx').filter(function(t){return String(t.projectId)===String(pid)});
  if(!filtersInit){
   filtersInit=true;
-  var dates=tx.map(function(t){return t.date?String(t.date).slice(0,10):''}).filter(Boolean).sort();
+  var dates=tx.map(function(t){return normDate(t.date)}).filter(Boolean).sort();
   defFrom=dates.length?dates[0]:'';
   defTo=(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10);
   fFrom.value=defFrom;
@@ -136,9 +145,11 @@ function render(){
  summary.innerHTML=tiles.join('');
  var filtering=isFiltering();
  pPeriod.textContent=filtering?periodTxt():'';
- var shown=shownAll.slice().reverse();
- if(!filtering)shown=shown.slice(0,20);
- fCount.textContent=filtering?('طالع '+shown.length+' عملية'):'';
+ var shown=shownAll.slice().sort(function(a,b){
+  var da=normDate(a.date),db=normDate(b.date);
+  return da<db?1:da>db?-1:b.id-a.id;
+ });
+ fCount.textContent='طالع '+shown.length+' عملية';
  ops.innerHTML=shown.map(function(t){
   var title,who='',amtHtml;
   if(t.type==='qabda'){
@@ -159,7 +170,7 @@ function render(){
    who=t.to?'لـ '+t.to:'';
    amtHtml='<div class="amt minus">-'+fmt(t.amount)+' '+currName(t.currency)+'</div>';
   }
-  var d=t.date?String(t.date).slice(0,10):'';
+  var d=normDate(t.date);
   return '<div class="op"><div><b>'+title+'</b>'+(t.note?'<small>'+t.note+'</small>':'')
   +'<small>'+[who,d,t.method||''].filter(Boolean).join(' | ')+'</small>'
   +'<div class="acts"><button title="تعديل" onclick="openEditTx('+t.id+',render)">✏️</button>'
