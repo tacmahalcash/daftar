@@ -27,23 +27,25 @@ button{padding:10px;font-size:17px;font-weight:bold;border:0;border-radius:10px;
 .kindRow label{margin:0;flex:1}
 .kindRow button{background:#fff;color:#0f766e;border:2px solid #0f766e;padding:3px 10px;font-size:13px;border-radius:20px}
 .kindRow button.on{background:#0f766e;color:#fff}
-.save{width:100%;margin-top:8px;padding:11px;position:sticky;bottom:8px;z-index:400;box-shadow:0 4px 14px rgba(0,0,0,.25)}.combo{position:relative}
+.saveBar{position:fixed;right:0;left:0;bottom:58px;z-index:400;background:#f1f5f9;padding:6px 14px}
+.saveBar .save{width:100%;max-width:1072px;margin:0 auto;display:block;padding:11px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.combo{position:relative}
 .comboList{position:absolute;top:100%;right:0;left:0;background:#fff;border:2px solid #0f766e;border-radius:10px;z-index:500;max-height:220px;overflow:auto;display:none;box-shadow:0 8px 20px rgba(0,0,0,.15)}
 .comboList.show{display:block}
 .comboList div{padding:10px 12px;font-weight:bold;cursor:pointer;border-bottom:1px solid #f1f5f9}
 .comboList div:hover{background:#f0fdfa}.comboList .new{color:#0f766e}
 .comboList div.act{background:#0f766e;color:#fff}
 html,body{height:100%;overflow:hidden}
-.wrap{height:calc(100vh - 60px - 58px);height:calc(100dvh - 60px - 58px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+.wrap{height:calc(100vh - 60px - 58px - 56px);height:calc(100dvh - 60px - 58px - 56px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:14px}
 textarea{height:40px}
 #footer a{font-size:14px!important}
 #footer a .pill svg{width:24px!important;height:24px!important}
-@media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px);height:calc(100dvh - 60px - 64px)}#footer a{font-size:16px!important}}
+@media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px - 56px);height:calc(100dvh - 60px - 64px - 56px)}.saveBar{bottom:64px}#footer a{font-size:16px!important}}
 </style>
 </head>
 <body>
 <div id="header"></div>
-<div class="wrap">
+<div class="wrap" id="wrapBox">
 <div class="typeRow">
 <button id="btnM" class="on" onclick="setType('masrouf')">مصروف</button>
 <button id="btnQ" onclick="setType('qabda')">قبضة</button>
@@ -77,13 +79,12 @@ textarea{height:40px}
 <button id="kindPerson" class="on" onclick="setKind('person')">صاحب مهنة</button>
 <button id="kindWorker" onclick="setKind('worker')">عامل يومي</button></div>
 <div class="combo"><input id="dWho" placeholder="اكتب أو اختار شخص" autocomplete="off" oninput="calcDebt()"><div class="comboList" id="whoList"></div></div></div>
-<div id="debtBox"><label>&nbsp;</label><div id="debtNote" style="font-weight:bold;padding:8px 0"></div></div>
+<div id="debtBox" style="display:none"><label>&nbsp;</label><div id="debtNote" style="font-weight:bold;padding:8px 0"></div></div>
 </div>
 <label>البيان</label><input id="dNote">
 <label>ملاحظات</label><textarea id="dNotes" rows="2"></textarea>
-<button class="save" onclick="saveDafaa()">حفظ الدفعة</button>
 </div>
-</div>
+<div class="saveBar"><button class="save" onclick="saveDafaa()">حفظ الدفعة</button></div>
 <div id="footer"></div>
 <script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
 <script>
@@ -155,15 +156,20 @@ function calcDebt(){
   if(a&&b&&dCurr.value&&dToCurr.value){
    rateNote.textContent='سعر الصرف: 1 '+currName(dCurr.value)+' = '+(b/a).toLocaleString(undefined,{maximumFractionDigits:4})+' '+currName(dToCurr.value);
   }else rateNote.textContent='';
+  debtBox.style.display='none';
   return;
  }
- if(dType!=='masrouf'){debtNote.textContent='';return}
- if(dSubType==='advance'){debtNote.textContent='سحبة على حسابو، الحساب النهائي بعدين';debtNote.style.color='#0f766e';return}
+ if(dType!=='masrouf'){debtNote.textContent='';debtBox.style.display='none';return}
+ if(dSubType==='advance'){
+  debtNote.textContent='سحبة على حسابو، الحساب النهائي بعدين';debtNote.style.color='#0f766e';
+  debtBox.style.display='block';return;
+ }
  var amt=parseAmount(dAmt.value),paid=parseAmount(dPaid.value);
- if(!amt){debtNote.textContent='';return}
+ if(!amt){debtNote.textContent='';debtBox.style.display='none';return}
  var rest=amt-paid,who=dWho.value.trim();
  debtNote.textContent=rest>0?'الباقي دين '+(who?'ل'+who:'له')+': '+rest.toLocaleString():'خالص، ما ضل دين له';
  debtNote.style.color=rest>0?'#dc2626':'#15803d';
+ debtBox.style.display='block';
 }
 function setSub(s){
  dSubType=s;btnKnown.className=s==='known'?'on':'';btnAdvance.className=s==='advance'?'on':'';
@@ -180,7 +186,6 @@ function setType(t){
  catBox.style.display=t==='masrouf'?'block':'none';
  subBox.style.display=t==='masrouf'?'block':'none';
  whoBox.style.display=t==='masrouf'?'block':'none';
- debtBox.style.display=t==='exchange'?'none':'block';
  paidBox.style.display=(t==='masrouf'&&dSubType==='known')?'block':'none';
  toRow.style.display=t==='exchange'?'grid':'none';
  dCurrLabel.textContent=t==='exchange'?'تصريف من عملة':'العملة';
@@ -251,6 +256,7 @@ function resetForm(){
  if(q.get('project'))dProj.value=q.get('project');
  if(q.get('type'))setType(q.get('type'));
  calcDebt();
+ wrapBox.scrollTop=0;
 }
 window.addEventListener('pageshow',resetForm);
 resetForm();
