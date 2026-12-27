@@ -51,13 +51,22 @@ function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){r
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
 function paidOf(t){return t.paid!==undefined?Number(t.paid):Number(t.amount)}
+function normDate(v){
+ if(!v)return '';
+ var s=String(v).slice(0,10);
+ var m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+ if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+ m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+ if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+ return s;
+}
 var defFrom='',defTo='',filtersInit=false;
 function clearSearch(){fSearch.value='';render();fSearch.focus()}
 function isFiltering(){return !!(fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo)}
 function periodTxt(){return 'من '+(fFrom.value||'البداية')+' إلى '+(fTo.value||'اليوم')+(fSearch.value.trim()?' | بحث: '+fSearch.value.trim():'')}
 function matchRow(t){
  var q=fSearch.value.trim();
- var d=t.date?String(t.date).slice(0,10):'';
+ var d=t.date||'';
  if(fFrom.value&&(!d||d<fFrom.value))return false;
  if(fTo.value&&(!d||d>fTo.value))return false;
  if(!q)return true;
@@ -70,18 +79,19 @@ function getRows(){
  load('daftar_tx').forEach(function(t){
   var proj=projects.find(function(p){return String(p.id)===String(t.projectId)});
   var pname=proj?proj.name:'';
+  var d=normDate(t.date);
   if(t.type==='qabda'){
-   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'in',amount:Number(t.amount),title:'قبضة',sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+   rows.push({id:t.id,date:d,currency:t.currency,kind:'in',amount:Number(t.amount),title:'قبضة',sub:[pname,t.note||''].filter(Boolean).join(' | ')});
   }else if(t.type==='masrouf'){
    var paid=paidOf(t);
-   if(paid>0)rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:paid,title:(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':''),sub:[pname,t.to||'',t.note||''].filter(Boolean).join(' | ')});
+   if(paid>0)rows.push({id:t.id,date:d,currency:t.currency,kind:'out',amount:paid,title:(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':''),sub:[pname,t.to||'',t.note||''].filter(Boolean).join(' | ')});
   }else if(t.type==='sup'){
-   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'sup',amount:Number(t.amount),title:'% سحب نسبة إشراف',sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+   rows.push({id:t.id,date:d,currency:t.currency,kind:'sup',amount:Number(t.amount),title:'% سحب نسبة إشراف',sub:[pname,t.note||''].filter(Boolean).join(' | ')});
   }else if(t.type==='personPayment'){
-   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:Number(t.amount),title:'دفعة من الدين',sub:[pname,t.to||''].filter(Boolean).join(' | ')});
+   rows.push({id:t.id,date:d,currency:t.currency,kind:'out',amount:Number(t.amount),title:'دفعة من الدين',sub:[pname,t.to||''].filter(Boolean).join(' | ')});
   }else if(t.type==='exchange'){
-   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:Number(t.amount),title:'تصريف إلى '+currName(t.toCurrency),sub:[pname,t.note||''].filter(Boolean).join(' | ')});
-   rows.push({id:t.id,date:t.date,currency:t.toCurrency,kind:'in',amount:Number(t.toAmount),title:'تصريف من '+currName(t.currency),sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+   rows.push({id:t.id,date:d,currency:t.currency,kind:'out',amount:Number(t.amount),title:'تصريف إلى '+currName(t.toCurrency),sub:[pname,t.note||''].filter(Boolean).join(' | ')});
+   rows.push({id:t.id,date:d,currency:t.toCurrency,kind:'in',amount:Number(t.toAmount),title:'تصريف من '+currName(t.currency),sub:[pname,t.note||''].filter(Boolean).join(' | ')});
   }
  });
  rows.sort(function(a,b){return (a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id});
@@ -95,7 +105,7 @@ function render(){
  var rows=getRows();
  if(!filtersInit){
   filtersInit=true;
-  var dates=rows.map(function(t){return t.date?String(t.date).slice(0,10):''}).filter(Boolean).sort();
+  var dates=rows.map(function(t){return t.date||''}).filter(Boolean).sort();
   defFrom=dates.length?dates[0]:'';
   defTo=(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10);
   fFrom.value=defFrom;
@@ -123,13 +133,13 @@ function render(){
  summary.innerHTML=tiles.join('');
  var filtering=isFiltering();
  pPeriod.textContent=filtering?periodTxt():'';
- fCount.textContent=filtering?('طالع '+shown.length+' حركة'):'';
+ fCount.textContent='طالع '+shown.length+' حركة';
  ops.innerHTML=shown.slice().reverse().map(function(t){
   var dot=t.kind==='in'?'🟢 ':t.kind==='sup'?'':'🔴 ';
   var cls=t.kind==='in'?'green':t.kind==='sup'?'teal':'red';
   return '<div class="op"><div><b>'+dot+t.title+'</b>'
   +(t.sub?'<small>'+t.sub+'</small>':'')
-  +'<small>'+String(t.date||'').slice(0,10)+'</small>'+acts(t)+'</div>'
+  +'<small>'+(t.date||'')+'</small>'+acts(t)+'</div>'
   +'<div class="amt '+cls+'">'+(t.kind==='in'?'+':'-')+fmt(t.amount)+' '+currName(t.currency)+'</div></div>';
  }).join('')||'<div class="empty">'+(filtering?'ما في حركات مطابقة':'لسا ما في حركات')+'</div>';
 }
