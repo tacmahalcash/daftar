@@ -13,19 +13,33 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0 0 4px}
 .green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
 .small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
 .card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.filters input{width:100%;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;background:#eaf2fa;font-weight:bold;outline:none}
+.filters label{display:block;font-weight:bold;margin:0 0 4px;font-size:14px}
+.filters .wide{grid-column:1/-1}
+.clearBtn{width:100%;padding:10px;font-size:15px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
+.count{color:#64748b;font-weight:bold;font-size:13px;margin:4px 0}
 .op{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9}
 .op b{font-size:15px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
 .amt{font-weight:bold;white-space:nowrap;font-size:15px;text-align:left}
 .empty{text-align:center;color:#64748b;padding:18px;font-weight:bold}
 .acts{display:inline-flex;gap:6px;margin-top:6px}
 .acts button{width:38px;height:34px;padding:0;font-size:16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer}
-@media(min-width:700px){body{padding-bottom:64px}}
+@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr auto;align-items:end}.filters .wide{grid-column:auto}}
 </style></head><body>
 <div id="header"></div><div class="wrap">
 <h1>💰 الصندوق</h1>
 <div class="sub">كشف عام، شو معك كاش بكل عملة</div>
 <div id="summary"></div>
-<div class="card"><b style="color:#0f766e">الحركات</b><div id="ops"></div></div>
+<div class="card"><b style="color:#0f766e">الحركات</b>
+<div class="filters">
+<div class="wide"><label>🔍 بحث</label><input id="fSearch" placeholder="اسم، مشروع، صنف..." oninput="render()"></div>
+<div><label>من تاريخ</label><input id="fFrom" type="date" onchange="render()"></div>
+<div><label>إلى تاريخ</label><input id="fTo" type="date" onchange="render()"></div>
+<button class="clearBtn" onclick="clearFilters()">مسح</button>
+</div>
+<div class="count" id="fCount"></div>
+<div id="ops"></div></div>
 </div>
 <div id="footer"></div>
 <script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script><script src="edit.js"></script>
@@ -34,6 +48,16 @@ function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){r
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
 function paidOf(t){return t.paid!==undefined?Number(t.paid):Number(t.amount)}
+function clearFilters(){fSearch.value='';fFrom.value='';fTo.value='';render()}
+function matchRow(t){
+ var q=fSearch.value.trim();
+ var d=t.date?String(t.date).slice(0,10):'';
+ if(fFrom.value&&(!d||d<fFrom.value))return false;
+ if(fTo.value&&(!d||d>fTo.value))return false;
+ if(!q)return true;
+ var hay=[t.title,t.sub,t.amount,currName(t.currency),d].join(' ');
+ return hay.indexOf(q)!==-1;
+}
 function getRows(){
  var projects=load('daftar_projects');
  var rows=[];
@@ -82,14 +106,17 @@ function render(){
  });
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
- ops.innerHTML=rows.slice().reverse().map(function(t){
+ var filtering=fSearch.value.trim()||fFrom.value||fTo.value;
+ var shown=rows.filter(matchRow).slice().reverse();
+ fCount.textContent=filtering?('طالع '+shown.length+' حركة'):'';
+ ops.innerHTML=shown.map(function(t){
   var dot=t.kind==='in'?'🟢 ':t.kind==='sup'?'':'🔴 ';
   var cls=t.kind==='in'?'green':t.kind==='sup'?'teal':'red';
   return '<div class="op"><div><b>'+dot+t.title+'</b>'
   +(t.sub?'<small>'+t.sub+'</small>':'')
   +'<small>'+String(t.date||'').slice(0,10)+'</small>'+acts(t)+'</div>'
   +'<div class="amt '+cls+'">'+(t.kind==='in'?'+':'-')+fmt(t.amount)+' '+currName(t.currency)+'</div></div>';
- }).join('')||'<div class="empty">لسا ما في حركات</div>';
+ }).join('')||'<div class="empty">'+(filtering?'ما في حركات مطابقة':'لسا ما في حركات')+'</div>';
 }
 render();
 </script></body></html>

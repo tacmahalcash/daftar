@@ -21,6 +21,12 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .currName{font-weight:bold;font-size:16px}.baqi{font-weight:bold;font-size:20px;margin:4px 0}
 .green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
 .small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.filters input{width:100%;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;background:#eaf2fa;font-weight:bold;outline:none}
+.filters label{display:block;font-weight:bold;margin:0 0 4px;font-size:14px}
+.filters .wide{grid-column:1/-1}
+.clearBtn{width:100%;padding:10px;font-size:15px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
+.count{color:#64748b;font-weight:bold;font-size:13px;margin:4px 0}
 table{width:100%;border-collapse:collapse;min-width:680px;table-layout:fixed}
 th{background:#0f766e;color:#fff;padding:10px 8px;font-size:15px;text-align:right;white-space:nowrap}
 th.num{text-align:center}
@@ -28,7 +34,7 @@ td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-weight:bold;font-size:15
 td.num{white-space:nowrap;text-align:center}
 td small{color:#64748b;display:block;font-weight:bold;margin-top:2px}
 .empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
-@media(min-width:700px){body{padding-bottom:64px}}
+@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr auto;align-items:end}.filters .wide{grid-column:auto}}
 </style></head><body>
 <div id="header"></div><div class="wrap" id="pdfArea">
 <div class="titleRow">
@@ -51,6 +57,13 @@ td small{color:#64748b;display:block;font-weight:bold;margin-top:2px}
 </div>
 <div class="owner" id="pOwner"></div>
 <div id="summary"></div>
+<div class="filters noPdf">
+<div class="wide"><label>🔍 بحث</label><input id="fSearch" placeholder="بيان، اسم، ملاحظة..." oninput="render()"></div>
+<div><label>من تاريخ</label><input id="fFrom" type="date" onchange="render()"></div>
+<div><label>إلى تاريخ</label><input id="fTo" type="date" onchange="render()"></div>
+<button class="clearBtn" onclick="clearFilters()">مسح</button>
+</div>
+<div class="count noPdf" id="fCount"></div>
 <div id="tables"></div>
 </div><div id="footer"></div>
 <script src="common.js"></script><script src="header.js"></script><script src="footer.js"></script>
@@ -62,30 +75,40 @@ function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
 var pid=new URLSearchParams(location.search).get('id');
 var proj=load('daftar_projects').find(function(p){return String(p.id)===String(pid)});
 if(proj)pOwner.textContent=proj.name+(proj.owner?' - '+proj.owner:'');
+function clearFilters(){fSearch.value='';fFrom.value='';fTo.value='';render()}
+function matchRow(t){
+ var q=fSearch.value.trim();
+ var d=t.date?String(t.date).slice(0,10):'';
+ if(fFrom.value&&(!d||d<fFrom.value))return false;
+ if(fTo.value&&(!d||d>fTo.value))return false;
+ if(!q)return true;
+ var hay=[t.bayan,t.note,t.typeName,t.who,t.amount,currName(t.currency),d].join(' ');
+ return hay.indexOf(q)!==-1;
+}
 function getRows(){
  var tx=load('daftar_tx').filter(function(t){return String(t.projectId)===String(pid)});
  var rows=[];
  tx.forEach(function(t){
-  if(t.type==='qabda')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'in',amount:Number(t.amount),typeName:'قبضة',bayan:t.note||'قبضة',note:''});
-  else if(t.type==='masrouf')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',exp:1,amount:Number(t.amount),typeName:'مصروف',bayan:(t.cat||'مصروف')+(t.sub?' - '+t.sub:''),note:t.note||''});
-  else if(t.type==='sup')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'sup',amount:Number(t.amount),typeName:'سحب نسبة إشراف',bayan:'سحب نسبة إشراف',note:t.note||''});
+  if(t.type==='qabda')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'in',qab:1,amount:Number(t.amount),typeName:'قبضة',bayan:t.note||'قبضة',note:'',who:t.from||''});
+  else if(t.type==='masrouf')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',exp:1,amount:Number(t.amount),typeName:'مصروف',bayan:(t.cat||'مصروف')+(t.sub?' - '+t.sub:''),note:t.note||'',who:t.to||''});
+  else if(t.type==='sup')rows.push({id:t.id,date:t.date,currency:t.currency,kind:'sup',amount:Number(t.amount),typeName:'سحب نسبة إشراف',bayan:'سحب نسبة إشراف',note:t.note||'',who:''});
   else if(t.type==='exchange'){
-   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:Number(t.amount),typeName:'تصريف',bayan:'تصريف إلى '+currName(t.toCurrency),note:t.note||''});
-   rows.push({id:t.id,date:t.date,currency:t.toCurrency,kind:'in',amount:Number(t.toAmount),typeName:'تصريف',bayan:'تصريف من '+currName(t.currency),note:t.note||''});
+   rows.push({id:t.id,date:t.date,currency:t.currency,kind:'out',amount:Number(t.amount),typeName:'تصريف',bayan:'تصريف إلى '+currName(t.toCurrency),note:t.note||'',who:''});
+   rows.push({id:t.id,date:t.date,currency:t.toCurrency,kind:'in',amount:Number(t.toAmount),typeName:'تصريف',bayan:'تصريف من '+currName(t.currency),note:t.note||'',who:''});
   }
  });
  rows.sort(function(a,b){return (a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.id-b.id});
  return rows;
 }
 function totals(rows,c){
- var q=0,m=0,exp=0,supOut=0;
+ var q=0,m=0,qab=0,supOut=0;
  rows.forEach(function(t){
   if(t.currency!==c)return;
-  if(t.kind==='in')q+=t.amount;
-  else if(t.kind==='out'){m+=t.amount;if(t.exp)exp+=t.amount}
+  if(t.kind==='in'){q+=t.amount;if(t.qab)qab+=t.amount}
+  else if(t.kind==='out')m+=t.amount;
   else if(t.kind==='sup')supOut+=t.amount;
  });
- return {q:q,m:m,exp:exp,supOut:supOut};
+ return {q:q,m:m,qab:qab,supOut:supOut};
 }
 function shareWhats(){
  var rows=getRows();
@@ -99,9 +122,9 @@ function shareWhats(){
   lines.push('قبضت: '+fmt(s.q)+' '+currName(c));
   lines.push('صرفت: '+fmt(s.m)+' '+currName(c));
   if(sup){
-   lines.push('نسبة الإشراف '+sup+'%: '+fmt(s.exp*sup/100)+' '+currName(c));
+   lines.push('نسبة الإشراف '+sup+'%: '+fmt(s.qab*sup/100)+' '+currName(c));
    lines.push('مسحوب من الإشراف: '+fmt(s.supOut)+' '+currName(c));
-   lines.push('باقي الإشراف: '+fmt(s.exp*sup/100-s.supOut)+' '+currName(c));
+   lines.push('باقي الإشراف: '+fmt(s.qab*sup/100-s.supOut)+' '+currName(c));
   }
   lines.push('الباقي '+(bal>0?'لكم ':bal<0?'علينا ':'خالص ')+fmt(Math.abs(bal))+' '+currName(c));
  });
@@ -122,9 +145,9 @@ function flipWords(root,toOwner){
  });
 }
 async function sharePdf(){
- var btns=document.querySelector('.noPdf');
+ var els=document.querySelectorAll('.noPdf');
  var area=document.getElementById('pdfArea');
- btns.style.visibility='hidden';
+ els.forEach(function(e){e.style.visibility='hidden'});
  flipWords(area,true);
  try{
   var blob=await html2pdf().set({
@@ -143,7 +166,7 @@ async function sharePdf(){
   }
  }catch(e){}
  flipWords(area,false);
- btns.style.visibility='visible';
+ els.forEach(function(e){e.style.visibility='visible'});
 }
 function render(){
  var rows=getRows();
@@ -152,25 +175,32 @@ function render(){
  var sup=proj?Number(proj.sup)||0:0;
  var bals={};
  cs.forEach(function(c){bals[c]=0});
+ rows.forEach(function(t){
+  if(t.kind==='in')bals[t.currency]+=t.amount;
+  else if(t.kind==='out')bals[t.currency]-=t.amount;
+  t.bal=bals[t.currency];
+ });
  var tiles=cs.map(function(c){
   var s=totals(rows,c),b=s.q-s.m;
   return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
   +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
   +'<div class="small">قبضت: <span class="green">'+fmt(s.q)+'</span><br>صرفت: <span class="red">'+fmt(s.m)+'</span>'
-  +(sup?'<br>نسبة الإشراف '+sup+'%: <span class="teal">'+fmt(s.exp*sup/100)+'</span>'
+  +(sup?'<br>نسبة الإشراف '+sup+'%: <span class="teal">'+fmt(s.qab*sup/100)+'</span>'
   +'<br>مسحوب من الإشراف: <span class="teal">'+fmt(s.supOut)+'</span>'
-  +'<br>باقي الإشراف: <span class="teal">'+fmt(s.exp*sup/100-s.supOut)+'</span>':'')
+  +'<br>باقي الإشراف: <span class="teal">'+fmt(s.qab*sup/100-s.supOut)+'</span>':'')
   +'</div></div>';
  });
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
+ var filtering=fSearch.value.trim()||fFrom.value||fTo.value;
+ var shown=rows.filter(matchRow);
+ fCount.textContent=filtering?('طالع '+shown.length+' حركة'):'';
  if(!rows.length){tables.innerHTML='<div class="card empty">لسا ما في حركات</div>';return}
- var body=rows.map(function(t){
-  if(t.kind==='in')bals[t.currency]+=t.amount;
-  else if(t.kind==='out')bals[t.currency]-=t.amount;
-  var bal=bals[t.currency];
+ if(!shown.length){tables.innerHTML='<div class="card empty">ما في حركات مطابقة</div>';return}
+ var body=shown.map(function(t){
+  var bal=t.bal;
   return '<tr><td style="white-space:nowrap">'+String(t.date||'').slice(0,10)+'</td>'
-  +'<td>'+t.bayan+(t.note&&t.note!==t.bayan?'<small>'+t.note+'</small>':'')+'</td>'
+  +'<td>'+t.bayan+(t.who?'<small>'+t.who+'</small>':'')+(t.note&&t.note!==t.bayan?'<small>'+t.note+'</small>':'')+'</td>'
   +'<td>'+t.typeName+'<small>'+currName(t.currency)+'</small></td>'
   +'<td class="num green">'+(t.kind==='in'?fmt(t.amount):'')+'</td>'
   +'<td class="num '+(t.kind==='sup'?'teal':'red')+'">'+(t.kind==='out'||t.kind==='sup'?fmt(t.amount):'')+'</td>'
