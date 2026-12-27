@@ -33,6 +33,7 @@ button{padding:10px;font-size:17px;font-weight:bold;border:0;border-radius:10px;
 .comboList.show{display:block}
 .comboList div{padding:10px 12px;font-weight:bold;cursor:pointer;border-bottom:1px solid #f1f5f9}
 .comboList div:hover{background:#f0fdfa}.comboList .new{color:#0f766e}
+.comboList div.act{background:#0f766e;color:#fff}
 html,body{height:100%;overflow:hidden}
 .wrap{height:calc(100vh - 60px - 58px);height:calc(100dvh - 60px - 58px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
 textarea{height:40px}
@@ -107,19 +108,44 @@ function persons(){
  return names;
 }
 function combo(input,list,getItems,onPick){
+ var act=-1;
+ function paint(){
+  [].forEach.call(list.children,function(el,i){
+   el.className=(el.dataset.new?'new':'')+(i===act?' act':'');
+   if(i===act)el.scrollIntoView({block:'nearest'});
+  });
+ }
+ function pick(el){
+  input.value=el.dataset.v;act=-1;list.classList.remove('show');
+  if(onPick)onPick();calcDebt();
+ }
  function show(){
   var q=input.value.trim();
   var items=getItems().filter(function(x){return !q||x.indexOf(q)>-1});
   list.innerHTML=items.map(function(x){return '<div data-v="'+x+'">'+x+'</div>'}).join('')
-   +(q&&getItems().indexOf(q)===-1?'<div class="new" data-v="'+q+'">+ جديد: '+q+'</div>':'');
+   +(q&&getItems().indexOf(q)===-1?'<div class="new" data-new="1" data-v="'+q+'">+ جديد: '+q+'</div>':'');
   list.classList.add('show');
   [].forEach.call(list.children,function(el){
-   el.onmousedown=function(e){e.preventDefault();input.value=el.dataset.v;list.classList.remove('show');if(onPick)onPick();calcDebt()};
+   el.onmousedown=function(e){e.preventDefault();pick(el)};
   });
+  paint();
  }
- input.addEventListener('focus',show);
- input.addEventListener('input',function(){show();if(onPick)onPick()});
+ input.addEventListener('focus',function(){act=-1;show()});
+ input.addEventListener('input',function(){act=-1;show();if(onPick)onPick()});
  input.addEventListener('blur',function(){setTimeout(function(){list.classList.remove('show')},150)});
+ input.addEventListener('keydown',function(e){
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   if(!list.classList.contains('show'))show();
+   var n=list.children.length;if(!n)return;
+   act=e.key==='ArrowDown'?(act+1)%n:(act-1+n)%n;
+   paint();
+  }else if(e.key==='Enter'&&list.classList.contains('show')&&act>-1){
+   e.preventDefault();pick(list.children[act]);
+  }else if(e.key==='Escape'){
+   act=-1;list.classList.remove('show');
+  }
+ });
 }
 combo(dCat,catList,function(){return Object.keys(TREE)},function(){dSub.value=''});
 combo(dSub,subList,function(){return TREE[dCat.value.trim()]||[]});
@@ -214,10 +240,21 @@ async function saveDafaa(){
  dAmt.value='';dPaid.value='';dNote.value='';dNotes.value='';calcDebt();
  await showCheck();
 }
-dDate.value=todayStr();fillProj();fillCurr();
-var q=new URLSearchParams(location.search);
-if(q.get('project'))dProj.value=q.get('project');
-if(q.get('type'))setType(q.get('type'));
+function resetForm(){
+ fillProj();fillCurr();
+ dProj.value='';dCurr.value='';fillToCurr();dToCurr.value='';
+ dCat.value='';dSub.value='';dWho.value='';
+ dAmt.value='';dPaid.value='';dToAmt.value='';
+ dNote.value='';dNotes.value='';
+ dDate.value=todayStr();
+ setKind('person');setSub('known');setType('masrouf');
+ var q=new URLSearchParams(location.search);
+ if(q.get('project'))dProj.value=q.get('project');
+ if(q.get('type'))setType(q.get('type'));
+ calcDebt();
+}
+window.addEventListener('pageshow',resetForm);
+resetForm();
 </script>
 <script>
 if ('serviceWorker' in navigator) {
