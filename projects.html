@@ -180,6 +180,26 @@ function showReport(e,id){
  document.getElementById('reportOverlay').classList.add('show');
  document.getElementById('reportOverlay').scrollTop=0;
 }
+function debtSumsFor(pid,tx){
+ var groups={};
+ tx.forEach(function(t){
+  if(String(t.projectId)!==String(pid)||t.type!=='masrouf'||!t.to||t.advance)return;
+  var k=t.to+'|'+t.currency;
+  if(!groups[k])groups[k]={curr:t.currency,total:0,paid:0};
+  groups[k].total+=Number(t.amount);groups[k].paid+=paidOf(t);
+ });
+ tx.forEach(function(t){
+  if(t.type!=='personPayment'||(String(t.projectId)!==String(pid)&&t.projectId))return;
+  var k=t.to+'|'+t.currency;
+  if(groups[k])groups[k].paid+=Number(t.amount);
+ });
+ var sums={};
+ Object.values(groups).forEach(function(g){
+  var d=g.total-g.paid;
+  if(d>0)sums[g.curr]=(sums[g.curr]||0)+d;
+ });
+ return sums;
+}
 function render(){
  var a=load('daftar_projects'),tx=load('daftar_tx'),box=document.getElementById('list');
  if(!a.length){box.innerHTML='<div class="card empty">لا يوجد مشاريع</div>';return}
@@ -191,9 +211,10 @@ function render(){
    if(t.currency&&cs.indexOf(t.currency)===-1)cs.push(t.currency);
    if(t.type==='exchange'&&t.toCurrency&&cs.indexOf(t.toCurrency)===-1)cs.push(t.toCurrency);
   });
-  var debtTxt=[];
+  var sums=debtSumsFor(p.id,tx);
+  var debtTxt=Object.keys(sums).map(function(c){return currName(c)+' '+fmt(sums[c])});
   var tiles=cs.map(function(c){
-    var q=0,m=0,debt=0,supOut=0,xOut=0,xIn=0;
+    var q=0,m=0,supOut=0,xOut=0,xIn=0;
     tx.forEach(function(t){
       if(String(t.projectId)!==String(p.id))return;
       if(t.type==='exchange'){
@@ -204,9 +225,8 @@ function render(){
       if(t.currency!==c)return;
       if(t.type==='qabda')q+=Number(t.amount);
       else if(t.type==='sup')supOut+=Number(t.amount);
-      else if(t.type==='masrouf'){m+=Number(t.amount);debt+=Number(t.amount)-paidOf(t)}
+      else if(t.type==='masrouf')m+=Number(t.amount);
     });
-    if(debt>0)debtTxt.push(currName(c)+' '+fmt(debt));
     if(!q&&!m&&!xOut&&!xIn&&!supOut)return '';
     var b=q-m-xOut+xIn,supTotal=q*sup/100,supBaqi=supTotal-supOut;
     return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
