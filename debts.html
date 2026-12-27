@@ -102,7 +102,7 @@ async function payDebt(){
 function getDebts(){
  var all=load('daftar_tx');
  var tx=all.filter(function(t){return String(t.projectId)===String(pid)&&t.type==='masrouf'&&t.to});
- var pays=all.filter(function(t){return String(t.projectId)===String(pid)&&t.type==='personPayment'});
+ var pays=all.filter(function(t){return t.type==='personPayment'&&(String(t.projectId)===String(pid)||!t.projectId)});
  var groups={};
  tx.filter(function(t){return !t.advance}).forEach(function(t){
   var k=t.to+'|'+t.currency;
@@ -206,8 +206,6 @@ function render(){
  list.innerHTML=d.debts.length?d.debts.map(function(g){
   return '<div class="card"><div class="debtHead"><b>'+g.person+'</b>'
   +'<div class="debtAmt">الباقي له '+fmt(g.debt)+' '+currName(g.curr)+'</div></div>'
-  +'<div class="small">المجموع: '+fmt(g.total)+' | دفعت: <span class="green">'+fmt(g.paid)+'</span></div>'
-  +g.items.slice().reverse().map(function(t){return opHtml(t,true)}).join('')
   +'<button class="payBtn" onclick="openBab(\''+g.person.replace(/'/g,"\\'")+'\',\''+g.curr+'\')">💵 دفعة له من الدين</button></div>';
  }).join(''):'<div class="card empty">ما في ديون بهالمشروع ✅</div>';
  var adv=d.tx.filter(function(t){return t.advance});
@@ -234,6 +232,4 @@ function render(){
  }).join(''):'';
 }
 render();
-</script>
-</body>
-</html>
+</script></body></html>
