@@ -219,8 +219,7 @@ function render(){
   advSec.innerHTML='<div class="secTitle"><b>سحبات على الحساب</b></div>'
   +Object.values(ag).map(function(g){
    return '<div class="card"><div class="debtHead"><b>'+g.person+'</b>'
-   +'<div class="debtAmt" style="color:#0f766e">سحب '+fmt(g.sum)+' '+currName(g.curr)+'</div></div>'
-   +g.items.slice().reverse().map(function(t){return opHtml(t,false)}).join('')+'</div>';
+   +'<div class="debtAmt" style="color:#0f766e">سحب '+fmt(g.sum)+' '+currName(g.curr)+'</div></div></div>';
   }).join('');
  }else advSec.innerHTML='';
  var sups=getSup();
