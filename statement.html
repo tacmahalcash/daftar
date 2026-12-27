@@ -15,6 +15,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .backCircle{background:#0f766e}
 .backCircle svg{width:24px;height:24px;fill:#fff}
 .owner{text-align:center;color:#64748b;font-weight:bold;margin:2px 0 10px}
+.period{text-align:center;color:#0f766e;font-weight:bold;margin:0 0 6px}
 .card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0;overflow-x:auto}
 #summary{display:grid;gap:10px;margin:10px 0;width:100%}
 .curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
@@ -58,6 +59,7 @@ td small{color:#64748b;display:block;font-weight:bold;margin-top:2px}
 <div></div>
 </div>
 <div class="owner" id="pOwner"></div>
+<div class="period" id="pPeriod"></div>
 <div id="summary"></div>
 <div class="filters noPdf">
 <div class="wide"><label>🔍 بحث</label><div class="searchRow"><input id="fSearch" placeholder="بيان، اسم، ملاحظة..." oninput="render()"><button class="clearSearch" title="مسح البحث" onclick="clearSearch()">✕</button></div></div>
@@ -78,6 +80,8 @@ var proj=load('daftar_projects').find(function(p){return String(p.id)===String(p
 if(proj)pOwner.textContent=proj.name+(proj.owner?' - '+proj.owner:'');
 var defFrom='',defTo='',filtersInit=false;
 function clearSearch(){fSearch.value='';render();fSearch.focus()}
+function isFiltering(){return !!(fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo)}
+function periodTxt(){return 'من '+(fFrom.value||'البداية')+' إلى '+(fTo.value||'اليوم')+(fSearch.value.trim()?' | بحث: '+fSearch.value.trim():'')}
 function matchRow(t){
  var q=fSearch.value.trim();
  var d=t.date?String(t.date).slice(0,10):'';
@@ -113,11 +117,12 @@ function totals(rows,c){
  return {q:q,m:m,qab:qab,supOut:supOut};
 }
 function shareWhats(){
- var rows=getRows();
+ var rows=getRows().filter(matchRow);
  var cs=[];
  rows.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
  var sup=proj?Number(proj.sup)||0:0;
  var lines=['📄 كشف حساب '+(proj?proj.name:'')+(proj&&proj.owner?' - '+proj.owner:'')];
+ if(isFiltering())lines.push(periodTxt());
  cs.forEach(function(c){
   var s=totals(rows,c),bal=s.q-s.m;
   lines.push('','💱 '+currName(c));
@@ -130,6 +135,7 @@ function shareWhats(){
   }
   lines.push('الباقي '+(bal>0?'لكم ':bal<0?'علينا ':'خالص ')+fmt(Math.abs(bal))+' '+currName(c));
  });
+ if(!rows.length)lines.push('','ما في حركات بهالفترة');
  window.open('https://web.whatsapp.com/send?text='+encodeURIComponent(lines.join('\n')),'_blank');
 }
 function flipWords(root,toOwner){
@@ -180,18 +186,19 @@ function render(){
   fFrom.value=defFrom;
   fTo.value=defTo;
  }
+ var shown=rows.filter(matchRow);
  var cs=[];
- rows.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
+ shown.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
  var sup=proj?Number(proj.sup)||0:0;
  var bals={};
  cs.forEach(function(c){bals[c]=0});
- rows.forEach(function(t){
+ shown.forEach(function(t){
   if(t.kind==='in')bals[t.currency]+=t.amount;
   else if(t.kind==='out')bals[t.currency]-=t.amount;
   t.bal=bals[t.currency];
  });
  var tiles=cs.map(function(c){
-  var s=totals(rows,c),b=s.q-s.m;
+  var s=totals(shown,c),b=s.q-s.m;
   return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
   +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
   +'<div class="small">قبضت: <span class="green">'+fmt(s.q)+'</span><br>صرفت: <span class="red">'+fmt(s.m)+'</span>'
@@ -202,8 +209,8 @@ function render(){
  });
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
- var filtering=fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo;
- var shown=rows.filter(matchRow);
+ var filtering=isFiltering();
+ pPeriod.textContent=filtering?periodTxt():'';
  fCount.textContent=filtering?('طالع '+shown.length+' حركة'):'';
  if(!rows.length){tables.innerHTML='<div class="card empty">لسا ما في حركات</div>';return}
  if(!shown.length){tables.innerHTML='<div class="card empty">ما في حركات مطابقة</div>';return}
