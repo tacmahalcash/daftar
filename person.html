@@ -25,7 +25,9 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .filters label{margin:0 0 4px;font-size:14px}
 .filters .wide{grid-column:1/-1}
-.clearBtn{width:100%;padding:10px;font-size:15px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
+.searchRow{display:flex;gap:6px}
+.searchRow input{flex:1;min-width:0}
+.clearSearch{width:44px;padding:10px 0;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
 .count{color:#64748b;font-weight:bold;font-size:13px;margin:4px 0}
 .op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
 .op b{font-size:16px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
@@ -40,7 +42,7 @@ label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
 .babBox b{font-size:18px;color:#0f766e}.babBtns{display:flex;gap:8px;margin-top:14px}
 .babBtns button{flex:1;padding:12px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
 .babBtns .cancel{background:#e2e8f0;color:#0f172a}
-@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr auto;align-items:end}.filters .wide{grid-column:auto}}
+@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr;align-items:end}.filters .wide{grid-column:auto}}
 </style></head><body>
 <div id="header"></div><div class="wrap" id="pdfArea">
 <div class="titleRow">
@@ -66,10 +68,9 @@ label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
 <button class="payBtn noPdf" onclick="openBab()">💵 دفعة له من الدين</button>
 <div class="card"><b style="color:#0f766e">حسابو</b>
 <div class="filters noPdf">
-<div class="wide"><label>🔍 بحث</label><input id="fSearch" placeholder="صنف، مشروع، ملاحظة..." oninput="render()"></div>
+<div class="wide"><label>🔍 بحث</label><div class="searchRow"><input id="fSearch" placeholder="صنف، مشروع، ملاحظة..." oninput="render()"><button class="clearSearch" title="مسح البحث" onclick="clearSearch()">✕</button></div></div>
 <div><label>من تاريخ</label><input id="fFrom" type="date" onchange="render()"></div>
 <div><label>إلى تاريخ</label><input id="fTo" type="date" onchange="render()"></div>
-<button class="clearBtn" onclick="clearFilters()">مسح</button>
 </div>
 <div class="count noPdf" id="fCount"></div>
 <div id="ops"></div></div>
@@ -93,8 +94,9 @@ pTitle.textContent=name;
 pJob.textContent=load('daftar_person_jobs','{}')[name]||'';
 payCurr.innerHTML=getMyCurrencies().map(function(c){return '<option value="'+c.code+'">'+c.name+'</option>'}).join('');
 payDate.value=todayStr();
+var defFrom='',defTo='',filtersInit=false;
 function openBab(){payAmt.value='';bab.classList.add('show');setTimeout(function(){payAmt.focus()},100)}
-function clearFilters(){fSearch.value='';fFrom.value='';fTo.value='';render()}
+function clearSearch(){fSearch.value='';render();fSearch.focus()}
 function matchTx(t,projects){
  var q=fSearch.value.trim();
  var d=t.date?String(t.date).slice(0,10):'';
@@ -185,6 +187,14 @@ function acts(t){
 }
 function render(){
  var tx=load('daftar_tx','[]').filter(function(t){return t.to===name&&(t.type==='masrouf'||t.type==='personPayment')});
+ if(!filtersInit){
+  filtersInit=true;
+  var dates=tx.map(function(t){return t.date?String(t.date).slice(0,10):''}).filter(Boolean).sort();
+  defFrom=dates.length?dates[0]:'';
+  defTo=(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10);
+  fFrom.value=defFrom;
+  fTo.value=defTo;
+ }
  var projects=load('daftar_projects','[]');
  var tiles=totals().map(function(g){
   return '<div class="curr"><div class="currName">'+currName(g.curr)+'</div>'
@@ -194,7 +204,7 @@ function render(){
  });
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
- var filtering=fSearch.value.trim()||fFrom.value||fTo.value;
+ var filtering=fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo;
  var shown=tx.filter(function(t){return matchTx(t,projects)}).slice().reverse();
  fCount.textContent=filtering?('طالع '+shown.length+' عملية'):'';
  ops.innerHTML=shown.map(function(t){

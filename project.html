@@ -1,6 +1,3 @@
-تمام معلم، ضفت البحث والتصفية بالتاريخ فوق آخر العمليات. البحث بيدوّر بالاسم والصنف والملاحظة، والمجاميع فوق ضلت على كل المشروع ما بتتغير بالتصفية.
-
-هي `project.html` كامل:
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>المشروع</title>
@@ -29,7 +26,9 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .filters input{width:100%;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;background:#eaf2fa;font-weight:bold;outline:none}
 .filters label{display:block;font-weight:bold;margin:0 0 4px;font-size:14px}
 .filters .wide{grid-column:1/-1}
-.clearBtn{width:100%;padding:10px;font-size:15px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
+.searchRow{display:flex;gap:6px}
+.searchRow input{flex:1;min-width:0}
+.clearSearch{width:44px;padding:10px 0;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
 .count{color:#64748b;font-weight:bold;font-size:13px;margin:4px 0}
 .op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
 .op b{font-size:16px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
@@ -37,7 +36,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
 .acts{display:inline-flex;gap:6px;margin-top:6px}
 .acts button{width:38px;height:34px;padding:0;font-size:16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer}
-@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr auto;align-items:end}.filters .wide{grid-column:auto}}
+@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr;align-items:end}.filters .wide{grid-column:auto}}
 </style></head><body>
 <div id="header"></div><div class="wrap">
 <div class="titleRow">
@@ -58,10 +57,9 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 </div>
 <div class="card"><b style="color:#0f766e">آخر العمليات</b>
 <div class="filters">
-<div class="wide"><label>🔍 بحث</label><input id="fSearch" placeholder="اسم، صنف، ملاحظة..." oninput="render()"></div>
+<div class="wide"><label>🔍 بحث</label><div class="searchRow"><input id="fSearch" placeholder="اسم، صنف، ملاحظة..." oninput="render()"><button class="clearSearch" title="مسح البحث" onclick="clearSearch()">✕</button></div></div>
 <div><label>من تاريخ</label><input id="fFrom" type="date" onchange="render()"></div>
 <div><label>إلى تاريخ</label><input id="fTo" type="date" onchange="render()"></div>
-<button class="clearBtn" onclick="clearFilters()">مسح</button>
 </div>
 <div class="count" id="fCount"></div>
 <div id="ops"></div></div>
@@ -74,7 +72,8 @@ function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
 var pid=new URLSearchParams(location.search).get('id');
 var proj=load('daftar_projects').find(function(p){return String(p.id)===String(pid)});
 if(!proj){pTitle.textContent='ما لقيت هالمشروع'}else{pTitle.textContent=proj.name;pOwner.textContent=proj.owner||''}
-function clearFilters(){fSearch.value='';fFrom.value='';fTo.value='';render()}
+var defFrom='',defTo='',filtersInit=false;
+function clearSearch(){fSearch.value='';render();fSearch.focus()}
 function matchTx(t){
  var q=fSearch.value.trim();
  var d=t.date?String(t.date).slice(0,10):'';
@@ -88,6 +87,14 @@ function matchTx(t){
 }
 function render(){
  var tx=load('daftar_tx').filter(function(t){return String(t.projectId)===String(pid)});
+ if(!filtersInit){
+  filtersInit=true;
+  var dates=tx.map(function(t){return t.date?String(t.date).slice(0,10):''}).filter(Boolean).sort();
+  defFrom=dates.length?dates[0]:'';
+  defTo=(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10);
+  fFrom.value=defFrom;
+  fTo.value=defTo;
+ }
  var sup=proj?Number(proj.sup)||0:0;
  var cs=(proj&&proj.currencies&&proj.currencies.length)?proj.currencies.slice():[];
  tx.forEach(function(t){
@@ -122,7 +129,7 @@ function render(){
  }).filter(Boolean);
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
- var filtering=fSearch.value.trim()||fFrom.value||fTo.value;
+ var filtering=fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo;
  var shown=tx.filter(matchTx).slice().reverse();
  if(!filtering)shown=shown.slice(0,20);
  fCount.textContent=filtering?('طالع '+shown.length+' عملية'):'';
@@ -156,4 +163,3 @@ function render(){
 }
 render();
 </script></body></html>
-ارفعه وجرّب: اكتب اسم متل "زياد" أو حدد من تاريخ لإلى تاريخ، وقلي إذا بدك نفس البحث بصفحة صاحب المهنة وكشف الحساب.

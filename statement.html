@@ -25,7 +25,9 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .filters input{width:100%;padding:10px;font-size:15px;border:2px solid #e2e8f0;border-radius:8px;font-family:system-ui;background:#eaf2fa;font-weight:bold;outline:none}
 .filters label{display:block;font-weight:bold;margin:0 0 4px;font-size:14px}
 .filters .wide{grid-column:1/-1}
-.clearBtn{width:100%;padding:10px;font-size:15px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
+.searchRow{display:flex;gap:6px}
+.searchRow input{flex:1;min-width:0}
+.clearSearch{width:44px;padding:10px 0;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;cursor:pointer;font-family:system-ui}
 .count{color:#64748b;font-weight:bold;font-size:13px;margin:4px 0}
 table{width:100%;border-collapse:collapse;min-width:680px;table-layout:fixed}
 th{background:#0f766e;color:#fff;padding:10px 8px;font-size:15px;text-align:right;white-space:nowrap}
@@ -34,7 +36,7 @@ td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-weight:bold;font-size:15
 td.num{white-space:nowrap;text-align:center}
 td small{color:#64748b;display:block;font-weight:bold;margin-top:2px}
 .empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
-@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr auto;align-items:end}.filters .wide{grid-column:auto}}
+@media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr;align-items:end}.filters .wide{grid-column:auto}}
 </style></head><body>
 <div id="header"></div><div class="wrap" id="pdfArea">
 <div class="titleRow">
@@ -58,10 +60,9 @@ td small{color:#64748b;display:block;font-weight:bold;margin-top:2px}
 <div class="owner" id="pOwner"></div>
 <div id="summary"></div>
 <div class="filters noPdf">
-<div class="wide"><label>🔍 بحث</label><input id="fSearch" placeholder="بيان، اسم، ملاحظة..." oninput="render()"></div>
+<div class="wide"><label>🔍 بحث</label><div class="searchRow"><input id="fSearch" placeholder="بيان، اسم، ملاحظة..." oninput="render()"><button class="clearSearch" title="مسح البحث" onclick="clearSearch()">✕</button></div></div>
 <div><label>من تاريخ</label><input id="fFrom" type="date" onchange="render()"></div>
 <div><label>إلى تاريخ</label><input id="fTo" type="date" onchange="render()"></div>
-<button class="clearBtn" onclick="clearFilters()">مسح</button>
 </div>
 <div class="count noPdf" id="fCount"></div>
 <div id="tables"></div>
@@ -75,7 +76,8 @@ function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
 var pid=new URLSearchParams(location.search).get('id');
 var proj=load('daftar_projects').find(function(p){return String(p.id)===String(pid)});
 if(proj)pOwner.textContent=proj.name+(proj.owner?' - '+proj.owner:'');
-function clearFilters(){fSearch.value='';fFrom.value='';fTo.value='';render()}
+var defFrom='',defTo='',filtersInit=false;
+function clearSearch(){fSearch.value='';render();fSearch.focus()}
 function matchRow(t){
  var q=fSearch.value.trim();
  var d=t.date?String(t.date).slice(0,10):'';
@@ -170,6 +172,14 @@ async function sharePdf(){
 }
 function render(){
  var rows=getRows();
+ if(!filtersInit){
+  filtersInit=true;
+  var dates=rows.map(function(t){return t.date?String(t.date).slice(0,10):''}).filter(Boolean).sort();
+  defFrom=dates.length?dates[0]:'';
+  defTo=(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10);
+  fFrom.value=defFrom;
+  fTo.value=defTo;
+ }
  var cs=[];
  rows.forEach(function(t){if(cs.indexOf(t.currency)===-1)cs.push(t.currency)});
  var sup=proj?Number(proj.sup)||0:0;
@@ -192,7 +202,7 @@ function render(){
  });
  summary.style.gridTemplateColumns='repeat('+Math.max(tiles.length,1)+',1fr)';
  summary.innerHTML=tiles.join('');
- var filtering=fSearch.value.trim()||fFrom.value||fTo.value;
+ var filtering=fSearch.value.trim()||fFrom.value!==defFrom||fTo.value!==defTo;
  var shown=rows.filter(matchRow);
  fCount.textContent=filtering?('طالع '+shown.length+' حركة'):'';
  if(!rows.length){tables.innerHTML='<div class="card empty">لسا ما في حركات</div>';return}
