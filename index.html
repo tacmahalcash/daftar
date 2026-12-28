@@ -1,3 +1,4 @@
+شفت الفراغ معلم، هاد من سطر سعر الصرف الفاضي بين اختيار العملة والحاسبة. شلتو وقرّبت الحاسبة. هي الملف كامل:
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head><meta charset="UTF-8">
@@ -39,7 +40,7 @@ html,body{height:100%;overflow:hidden}
 textarea{height:40px}
 #footer a{font-size:14px!important}
 #footer a .pill svg{width:24px!important;height:24px!important}
-.calcWrap{display:flex;gap:6px;align-items:flex-start;flex-wrap:nowrap;margin-top:6px;width:200px;max-width:200px}
+.calcWrap{display:flex;gap:6px;align-items:flex-start;flex-wrap:nowrap;margin-top:2px;width:200px;max-width:200px}
 .calcBox{background:#e8eef7;border-radius:8px;padding:5px;width:200px;max-width:200px;flex:none}
 .calcBox input{text-align:center;padding:6px;font-size:15px}
 .calcBtns{display:flex;gap:6px;justify-content:center;margin-top:3px}
@@ -80,7 +81,6 @@ textarea{height:40px}
 <div class="bal"><div>رصيد المشروع قبل : <span id="fromBalBefore">0</span></div><div>رصيد المشروع بعد : <span id="fromBalAfter">0</span></div></div>
 <div class="formRow">
 <div><label>بيع عملة</label><select id="dToCurr" onchange="calcExchange()"></select></div>
-<div><label>&nbsp;</label><div id="rateNote" style="font-weight:bold;padding:8px 0;color:#0f766e"></div></div>
 </div>
 <div class="calcWrap">
 <div class="calcBox">
@@ -228,10 +228,6 @@ function roundTo(m){
 }
 function calcDebt(){
  if(dType==='exchange'){
-  var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
-  if(a&&b&&dCurr.value&&dToCurr.value){
-   rateNote.textContent='سعر الصرف: 1 '+currName(dCurr.value)+' = '+(b/a).toLocaleString(undefined,{maximumFractionDigits:4})+' '+currName(dToCurr.value);
-  }else rateNote.textContent='';
   debtBox.style.display='none';
   showProjectBal();
   return;
@@ -345,3 +341,4 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+هلق الحاسبة لازقة باختيار عملة البيع بلا فراغ.
