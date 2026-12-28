@@ -79,7 +79,7 @@ textarea{height:40px}
 <div id="toRow" style="display:none">
 <div class="bal"><div>رصيد المشروع قبل : <span id="fromBalBefore">0</span></div><div>رصيد المشروع بعد : <span id="fromBalAfter">0</span></div></div>
 <div class="formRow">
-<div><label>إلى عملة</label><select id="dToCurr" onchange="calcExchange()"></select></div>
+<div><label>بيع عملة</label><select id="dToCurr" onchange="calcExchange()"></select></div>
 <div><label>المبلغ</label><input id="dToAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcFromTo()"></div>
 <div><label>&nbsp;</label><div id="rateNote" style="font-weight:bold;padding:8px 0;color:#0f766e"></div></div>
 </div>
@@ -196,9 +196,9 @@ function showProjectBal(){
  var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
  var bf=projectBal(dCurr.value),bt=projectBal(dToCurr.value);
  fromBalBefore.textContent=fmtBal(bf,dCurr.value);
- fromBalAfter.textContent=fmtBal(bf-a,dCurr.value);
+ fromBalAfter.textContent=fmtBal(bf+a,dCurr.value);
  toBalBefore.textContent=fmtBal(bt,dToCurr.value);
- toBalAfter.textContent=fmtBal(bt+b,dToCurr.value);
+ toBalAfter.textContent=fmtBal(bt-b,dToCurr.value);
 }
 function setOp(o){exOp=o;calcExchange()}
 function calcExchange(){
@@ -259,7 +259,7 @@ function setType(t){
  whoBox.style.display=t==='masrouf'?'block':'none';
  paidBox.style.display=(t==='masrouf'&&dSubType==='known')?'block':'none';
  toRow.style.display=t==='exchange'?'block':'none';
- dCurrLabel.textContent=t==='exchange'?'تصريف من عملة':'العملة';
+ dCurrLabel.textContent=t==='exchange'?'شراء عملة':'العملة';
  dAmtLabel.textContent=t==='exchange'?'المبلغ':t==='qabda'?'المبلغ':(dSubType==='advance'?'مبلغ السحبة':'المبلغ الكامل');
  fillToCurr();calcDebt();
 }
@@ -287,9 +287,9 @@ async function saveDafaa(){
  var tx=load('daftar_tx');
  if(dType==='exchange'){
   var toAmt=parseAmount(dToAmt.value);
-  if(!dToCurr.value){await showWarnMsg('اختار إلى عملة');return}
-  if(!toAmt){await showWarnMsg('اكتب المبلغ اللي طلعلك');return}
-  tx.push({id:Date.now(),projectId:dProj.value,type:'exchange',amount:amt,paid:amt,currency:dCurr.value,toAmount:toAmt,toCurrency:dToCurr.value,rate:toAmt/amt,date:dDate.value,note:dNote.value.trim(),notes:dNotes.value.trim()});
+  if(!dToCurr.value){await showWarnMsg('اختار عملة البيع');return}
+  if(!toAmt){await showWarnMsg('اكتب مبلغ البيع');return}
+  tx.push({id:Date.now(),projectId:dProj.value,type:'exchange',amount:toAmt,paid:toAmt,currency:dToCurr.value,toAmount:amt,toCurrency:dCurr.value,rate:amt/toAmt,date:dDate.value,note:dNote.value.trim(),notes:dNotes.value.trim()});
   localStorage.setItem('daftar_tx',JSON.stringify(tx));
   dAmt.value='';dToAmt.value='';exRate.value='';calcResult.textContent='0';dNote.value='';dNotes.value='';calcDebt();
   await showCheck();return;
