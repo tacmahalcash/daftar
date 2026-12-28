@@ -40,6 +40,22 @@ html,body{height:100%;overflow:hidden}
 textarea{height:40px}
 #footer a{font-size:14px!important}
 #footer a .pill svg{width:24px!important;height:24px!important}
+.calcWrap{display:flex;gap:6px;align-items:flex-start;flex-wrap:nowrap;margin-top:6px}
+.calcBox{background:#e8eef7;border-radius:8px;padding:5px;flex:1;min-width:0}
+.calcBox input{text-align:center;padding:6px;font-size:15px}
+.calcBtns{display:flex;gap:6px;justify-content:center;margin-top:3px}
+.calcBtns button{width:26px;height:26px;padding:0;border-radius:50%;background:#f97316;font-size:14px;flex:none}
+.calcResult{text-align:center;font-size:15px;font-weight:900;margin:2px 0}
+.calcTools{display:flex;gap:6px;justify-content:center}
+.calcTools button{width:26px;height:26px;padding:0;border-radius:50%;background:#fff;color:#000;border:2px solid #cbd5e1;font-size:11px;flex:none}
+.marketMini{background:#0f3d3e;color:#fff;border-radius:8px;padding:6px;flex:1;min-width:0;text-align:center;line-height:1.4}
+.marketMini .m1{font-size:12px;opacity:.85}
+.marketMini .m2{font-size:14px;font-weight:900}
+.marketMini .m3{font-size:11px;font-weight:800;margin-top:2px}
+.marketMini .m3.good{color:#86efac}
+.marketMini .m3.bad{color:#fca5a5}
+.marketMini .m3.neutral{color:#fde68a}
+.marketMini button{width:auto;padding:4px 10px;font-size:12px;background:#fff;color:#0f3d3e;margin-top:4px}
 @media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px - 56px);height:calc(100dvh - 60px - 64px - 56px)}.saveBar{bottom:64px}#footer a{font-size:16px!important}}
 </style>
 </head>
@@ -63,14 +79,30 @@ textarea{height:40px}
 <div class="combo"><input id="dSub" placeholder="اكتب أو اختار" autocomplete="off"><div class="comboList" id="subList"></div></div></div>
 </div>
 <div class="formRow">
-<div><label id="dCurrLabel">العملة</label><select id="dCurr" onchange="fillToCurr();calcDebt()"></select></div>
-<div><label id="dAmtLabel">المبلغ الكامل</label><input id="dAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcDebt()"></div>
+<div><label id="dCurrLabel">العملة</label><select id="dCurr" onchange="fillToCurr();calcExchange()"></select></div>
+<div><label id="dAmtLabel">المبلغ الكامل</label><input id="dAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcExchange()"></div>
 <div id="paidBox"><label>دفعت منه هلق</label><input id="dPaid" type="number" inputmode="decimal" placeholder="0" oninput="calcDebt()"></div>
 </div>
-<div class="formRow" id="toRow" style="display:none">
-<div><label>إلى عملة</label><select id="dToCurr" onchange="calcDebt()"></select></div>
-<div><label>المبلغ</label><input id="dToAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcDebt()"></div>
+<div id="toRow" style="display:none">
+<div class="formRow">
+<div><label>إلى عملة</label><select id="dToCurr" onchange="calcExchange()"></select></div>
+<div><label>المبلغ</label><input id="dToAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcFromTo()"></div>
 <div><label>&nbsp;</label><div id="rateNote" style="font-weight:bold;padding:8px 0;color:#0f766e"></div></div>
+</div>
+<div class="calcWrap">
+<div class="calcBox">
+<input id="exRate" type="text" inputmode="decimal" placeholder="السعر" oninput="calcExchange()">
+<div class="calcBtns"><button onclick="setOp('div')">÷</button><button onclick="setOp('mul')">×</button></div>
+<div class="calcResult"><span id="calcResult">0</span> =</div>
+<div class="calcTools"><button onclick="roundTo('two')">.00</button><button onclick="roundTo('down')">↓2</button><button onclick="roundTo('up')">↑2</button></div>
+</div>
+<div class="marketMini" id="marketMini">
+<div class="m1">سعر السوق</div>
+<div class="m2" id="marketMiniVal">- اختر العملتين -</div>
+<div class="m3 neutral" id="marketMiniDiff">-</div>
+<button onclick="useMarketPrice()" id="useMarketBtn" style="display:none">استخدم سعر السوق</button>
+</div>
+</div>
 </div>
 <div class="formRow">
 <div><label>التاريخ</label><input id="dDate" type="date"></div>
@@ -91,6 +123,7 @@ textarea{height:40px}
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 var dType='masrouf',dSubType='known',dKind='person',TREE;
+var exOp='mul',currentMarket=0;
 try{TREE=JSON.parse(localStorage.getItem('daftar_tree')||'null')||{'مواد بناء':['اسمنت','حديد'],'أجور':['عمال'],'غير هيك':['مصروف نثري']}}catch(e){TREE={'غير هيك':['مصروف نثري']}}
 function setKind(k){
  dKind=k;
@@ -150,6 +183,58 @@ function combo(input,list,getItems,onPick){
 combo(dCat,catList,function(){return Object.keys(TREE)},function(){dSub.value=''});
 combo(dSub,subList,function(){return TREE[dCat.value.trim()]||[]});
 combo(dWho,whoList,persons);
+function getMarketForPair(fc,tc){
+ try{
+  var rates=JSON.parse(localStorage.getItem('market_rates')||'[]');
+  if(!Array.isArray(rates)||!rates.length)return 0;
+  rates.sort(function(a,b){return String(a.dt).localeCompare(String(b.dt))});
+  var last=rates[rates.length-1],base=last.base||'USD',r=last.rates||{};
+  if(fc===tc)return 1;
+  if(fc===base&&r[tc])return Number(r[tc]);
+  if(tc===base&&r[fc])return 1/Number(r[fc]);
+  if(r[fc]&&r[tc])return Number(r[tc])/Number(r[fc]);
+  return 0;
+ }catch(e){return 0}
+}
+function updateMarketMini(){
+ var fc=dCurr.value,tc=dToCurr.value;
+ if(!fc||!tc){marketMiniVal.textContent='- اختر العملتين -';marketMiniDiff.textContent='-';marketMiniDiff.className='m3 neutral';useMarketBtn.style.display='none';currentMarket=0;return}
+ var market=getMarketForPair(fc,tc);currentMarket=market;
+ if(!market){marketMiniVal.textContent='ما فيه سعر سوق بعد';marketMiniDiff.textContent='روح على أسعار السوق وحط سعر';marketMiniDiff.className='m3 neutral';useMarketBtn.style.display='none';return}
+ marketMiniVal.textContent='1 '+currName(fc)+' = '+market.toLocaleString('en-US',{maximumFractionDigits:4})+' '+currName(tc);
+ useMarketBtn.style.display='inline-block';
+ var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
+ if(!a||!b){marketMiniDiff.textContent='سعرك: - | الفرق: -';marketMiniDiff.className='m3 neutral';return}
+ var eff=b/a,diff=eff-market,pct=market?diff/market*100:0,sign=diff>=0?'+':'';
+ marketMiniDiff.textContent='سعرك: '+eff.toLocaleString('en-US',{maximumFractionDigits:4})+' | فرق: '+sign+diff.toLocaleString('en-US',{maximumFractionDigits:4})+' ('+sign+pct.toFixed(2)+'%)';
+ marketMiniDiff.className=diff>0?'m3 good':diff<0?'m3 bad':'m3 neutral';
+}
+function useMarketPrice(){
+ if(!currentMarket)return;
+ exOp='mul';
+ exRate.value=Math.round(currentMarket*10000)/10000;
+ calcExchange();
+}
+function setOp(o){exOp=o;calcExchange()}
+function calcExchange(){
+ if(dType!=='exchange'){calcDebt();return}
+ var a=parseAmount(dAmt.value),r=parseAmount(exRate.value);
+ var to=exOp==='mul'?a*r:(r?a/r:0);
+ calcResult.textContent=Math.round(to*100)/100;
+ if(a&&r)dToAmt.value=Math.round(to*100)/100;
+ calcDebt();
+}
+function calcFromTo(){
+ calcResult.textContent=parseAmount(dToAmt.value);
+ calcDebt();
+}
+function roundTo(m){
+ var v=parseAmount(dToAmt.value);
+ if(m==='two')v=Math.round(v*100)/100;
+ if(m==='up')v=Math.ceil(v);
+ if(m==='down')v=Math.floor(v);
+ dToAmt.value=v;calcFromTo();
+}
 function calcDebt(){
  if(dType==='exchange'){
   var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
@@ -157,6 +242,7 @@ function calcDebt(){
    rateNote.textContent='سعر الصرف: 1 '+currName(dCurr.value)+' = '+(b/a).toLocaleString(undefined,{maximumFractionDigits:4})+' '+currName(dToCurr.value);
   }else rateNote.textContent='';
   debtBox.style.display='none';
+  updateMarketMini();
   return;
  }
  if(dType!=='masrouf'){debtNote.textContent='';debtBox.style.display='none';return}
@@ -187,7 +273,7 @@ function setType(t){
  subBox.style.display=t==='masrouf'?'block':'none';
  whoBox.style.display=t==='masrouf'?'block':'none';
  paidBox.style.display=(t==='masrouf'&&dSubType==='known')?'block':'none';
- toRow.style.display=t==='exchange'?'grid':'none';
+ toRow.style.display=t==='exchange'?'block':'none';
  dCurrLabel.textContent=t==='exchange'?'تصريف من عملة':'العملة';
  dAmtLabel.textContent=t==='exchange'?'المبلغ':t==='qabda'?'المبلغ':(dSubType==='advance'?'مبلغ السحبة':'المبلغ الكامل');
  fillToCurr();calcDebt();
@@ -220,7 +306,7 @@ async function saveDafaa(){
   if(!toAmt){await showWarnMsg('اكتب المبلغ اللي طلعلك');return}
   tx.push({id:Date.now(),projectId:dProj.value,type:'exchange',amount:amt,paid:amt,currency:dCurr.value,toAmount:toAmt,toCurrency:dToCurr.value,rate:toAmt/amt,date:dDate.value,note:dNote.value.trim(),notes:dNotes.value.trim()});
   localStorage.setItem('daftar_tx',JSON.stringify(tx));
-  dAmt.value='';dToAmt.value='';dNote.value='';dNotes.value='';calcDebt();
+  dAmt.value='';dToAmt.value='';exRate.value='';calcResult.textContent='0';dNote.value='';dNotes.value='';calcDebt();
   await showCheck();return;
  }
  var cat=dCat.value.trim(),sub=dSub.value.trim(),who=dWho.value.trim();
@@ -248,7 +334,7 @@ function resetForm(){
  fillProj();fillCurr();
  dProj.value='';dCurr.value='';fillToCurr();dToCurr.value='';
  dCat.value='';dSub.value='';dWho.value='';
- dAmt.value='';dPaid.value='';dToAmt.value='';
+ dAmt.value='';dPaid.value='';dToAmt.value='';exRate.value='';calcResult.textContent='0';exOp='mul';
  dNote.value='';dNotes.value='';
  dDate.value=todayStr();
  setKind('person');setSub('known');setType('masrouf');
