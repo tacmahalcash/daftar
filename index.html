@@ -12,7 +12,6 @@
 <style>
 *{box-sizing:border-box}body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a}
 .wrap{max-width:1100px;margin:0 auto;padding:8px 14px}
-.card{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin:0}
 input,select,textarea{width:100%;padding:8px;font-size:16px;border:2px solid #e2e8f0;border-radius:10px;font-family:system-ui}
 label{display:block;font-weight:bold;margin:5px 0 2px;font-size:15px}
 button{padding:10px;font-size:17px;font-weight:bold;border:0;border-radius:10px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui}
@@ -40,7 +39,7 @@ html,body{height:100%;overflow:hidden}
 textarea{height:40px}
 #footer a{font-size:14px!important}
 #footer a .pill svg{width:24px!important;height:24px!important}
-.calcWrap{display:flex;gap:6px;align-items:flex-start;flex-wrap:nowrap;margin-top:6px;max-width:560px}
+.calcWrap{display:flex;gap:6px;align-items:flex-start;flex-wrap:nowrap;margin-top:6px;max-width:280px}
 .calcBox{background:#e8eef7;border-radius:8px;padding:5px;flex:1;min-width:0}
 .calcBox input{text-align:center;padding:6px;font-size:15px}
 .calcBtns{display:flex;gap:6px;justify-content:center;margin-top:3px}
@@ -48,17 +47,9 @@ textarea{height:40px}
 .calcResult{text-align:center;font-size:15px;font-weight:900;margin:2px 0}
 .calcTools{display:flex;gap:6px;justify-content:center}
 .calcTools button{width:26px;height:26px;padding:0;border-radius:50%;background:#fff;color:#000;border:2px solid #cbd5e1;font-size:11px;flex:none}
-.marketMini{background:#0f3d3e;color:#fff;border-radius:8px;padding:6px;flex:1;min-width:0;text-align:center;line-height:1.4}
-.marketMini .m1{font-size:12px;opacity:.85}
-.marketMini .m2{font-size:14px;font-weight:900}
-.marketMini .m3{font-size:11px;font-weight:800;margin-top:2px}
-.marketMini .m3.good{color:#86efac}
-.marketMini .m3.bad{color:#fca5a5}
-.marketMini .m3.neutral{color:#fde68a}
-.marketMini button{width:auto;padding:4px 10px;font-size:12px;background:#fff;color:#0f3d3e;margin-top:4px}
 .bal{border-right:4px solid #000;padding:3px 6px;margin:6px 0;line-height:1.5;font-size:14px;max-width:560px}
 .bal span{font-weight:900}
-@media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}#toRow .formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px - 56px);height:calc(100dvh - 60px - 64px - 56px)}.saveBar{bottom:64px}#footer a{font-size:16px!important}}
+@media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px - 56px);height:calc(100dvh - 60px - 64px - 56px)}.saveBar{bottom:64px}#footer a{font-size:16px!important}}
 </style>
 </head>
 <body>
@@ -99,12 +90,6 @@ textarea{height:40px}
 <div class="calcResult"><span id="calcResult">0</span> =</div>
 <div class="calcTools"><button onclick="roundTo('two')">.00</button><button onclick="roundTo('down')">↓2</button><button onclick="roundTo('up')">↑2</button></div>
 </div>
-<div class="marketMini" id="marketMini">
-<div class="m1">سعر السوق</div>
-<div class="m2" id="marketMiniVal">- اختر العملتين -</div>
-<div class="m3 neutral" id="marketMiniDiff">-</div>
-<button onclick="useMarketPrice()" id="useMarketBtn" style="display:none">استخدم سعر السوق</button>
-</div>
 </div>
 <div class="bal"><div>رصيد المشروع قبل : <span id="toBalBefore">0</span></div><div>رصيد المشروع بعد : <span id="toBalAfter">0</span></div></div>
 </div>
@@ -127,7 +112,7 @@ textarea{height:40px}
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 var dType='masrouf',dSubType='known',dKind='person',TREE;
-var exOp='mul',currentMarket=0;
+var exOp='mul';
 try{TREE=JSON.parse(localStorage.getItem('daftar_tree')||'null')||{'مواد بناء':['اسمنت','حديد'],'أجور':['عمال'],'غير هيك':['مصروف نثري']}}catch(e){TREE={'غير هيك':['مصروف نثري']}}
 function setKind(k){
  dKind=k;
@@ -193,7 +178,7 @@ function projectBal(curr){
  load('daftar_tx').forEach(function(t){
   if(String(t.projectId)!==String(dProj.value))return;
   if(t.type==='qabda'&&t.currency===curr)bal+=parseAmount(t.amount);
-  else if(t.type==='masrouf'&&t.currency===curr)bal-=parseAmount(t.paid!=null?t.paid:t.amount);
+  else if(t.type==='masrouf'&&t.currency===curr)bal-=parseAmount(t.amount);
   else if(t.type==='exchange'){
    if(t.currency===curr)bal-=parseAmount(t.amount);
    if(t.toCurrency===curr)bal+=parseAmount(t.toAmount);
@@ -202,7 +187,10 @@ function projectBal(curr){
  return bal;
 }
 function fmtBal(v,curr){
- return v.toLocaleString('en-US',{maximumFractionDigits:2})+(curr?' '+currName(curr):'');
+ var txt=Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:2})+(curr?' '+currName(curr):'');
+ if(v>0)return txt+' له';
+ if(v<0)return txt+' لنا';
+ return txt+' خالص';
 }
 function showProjectBal(){
  var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
@@ -211,38 +199,6 @@ function showProjectBal(){
  fromBalAfter.textContent=fmtBal(bf-a,dCurr.value);
  toBalBefore.textContent=fmtBal(bt,dToCurr.value);
  toBalAfter.textContent=fmtBal(bt+b,dToCurr.value);
-}
-function getMarketForPair(fc,tc){
- try{
-  var rates=JSON.parse(localStorage.getItem('market_rates')||'[]');
-  if(!Array.isArray(rates)||!rates.length)return 0;
-  rates.sort(function(a,b){return String(a.dt).localeCompare(String(b.dt))});
-  var last=rates[rates.length-1],base=last.base||'USD',r=last.rates||{};
-  if(fc===tc)return 1;
-  if(fc===base&&r[tc])return Number(r[tc]);
-  if(tc===base&&r[fc])return 1/Number(r[fc]);
-  if(r[fc]&&r[tc])return Number(r[tc])/Number(r[fc]);
-  return 0;
- }catch(e){return 0}
-}
-function updateMarketMini(){
- var fc=dCurr.value,tc=dToCurr.value;
- if(!fc||!tc){marketMiniVal.textContent='- اختر العملتين -';marketMiniDiff.textContent='-';marketMiniDiff.className='m3 neutral';useMarketBtn.style.display='none';currentMarket=0;return}
- var market=getMarketForPair(fc,tc);currentMarket=market;
- if(!market){marketMiniVal.textContent='ما فيه سعر سوق بعد';marketMiniDiff.textContent='روح على أسعار السوق وحط سعر';marketMiniDiff.className='m3 neutral';useMarketBtn.style.display='none';return}
- marketMiniVal.textContent='1 '+currName(fc)+' = '+market.toLocaleString('en-US',{maximumFractionDigits:4})+' '+currName(tc);
- useMarketBtn.style.display='inline-block';
- var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
- if(!a||!b){marketMiniDiff.textContent='سعرك: - | الفرق: -';marketMiniDiff.className='m3 neutral';return}
- var eff=b/a,diff=eff-market,pct=market?diff/market*100:0,sign=diff>=0?'+':'';
- marketMiniDiff.textContent='سعرك: '+eff.toLocaleString('en-US',{maximumFractionDigits:4})+' | فرق: '+sign+diff.toLocaleString('en-US',{maximumFractionDigits:4})+' ('+sign+pct.toFixed(2)+'%)';
- marketMiniDiff.className=diff>0?'m3 good':diff<0?'m3 bad':'m3 neutral';
-}
-function useMarketPrice(){
- if(!currentMarket)return;
- exOp='mul';
- exRate.value=Math.round(currentMarket*10000)/10000;
- calcExchange();
 }
 function setOp(o){exOp=o;calcExchange()}
 function calcExchange(){
@@ -271,7 +227,6 @@ function calcDebt(){
    rateNote.textContent='سعر الصرف: 1 '+currName(dCurr.value)+' = '+(b/a).toLocaleString(undefined,{maximumFractionDigits:4})+' '+currName(dToCurr.value);
   }else rateNote.textContent='';
   debtBox.style.display='none';
-  updateMarketMini();
   showProjectBal();
   return;
  }
