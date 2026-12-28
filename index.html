@@ -80,7 +80,6 @@ textarea{height:40px}
 <div class="bal"><div>رصيد المشروع قبل : <span id="fromBalBefore">0</span></div><div>رصيد المشروع بعد : <span id="fromBalAfter">0</span></div></div>
 <div class="formRow">
 <div><label>بيع عملة</label><select id="dToCurr" onchange="calcExchange()"></select></div>
-<div><label>المبلغ</label><input id="dToAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcFromTo()"></div>
 <div><label>&nbsp;</label><div id="rateNote" style="font-weight:bold;padding:8px 0;color:#0f766e"></div></div>
 </div>
 <div class="calcWrap">
@@ -90,6 +89,9 @@ textarea{height:40px}
 <div class="calcResult"><span id="calcResult">0</span> =</div>
 <div class="calcTools"><button onclick="roundTo('two')">.00</button><button onclick="roundTo('down')">↓2</button><button onclick="roundTo('up')">↑2</button></div>
 </div>
+</div>
+<div class="formRow">
+<div><label>المبلغ</label><input id="dToAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcFromTo()"></div>
 </div>
 <div class="bal"><div>رصيد المشروع قبل : <span id="toBalBefore">0</span></div><div>رصيد المشروع بعد : <span id="toBalAfter">0</span></div></div>
 </div>
@@ -192,13 +194,17 @@ function fmtBal(v,curr){
  if(v<0)return txt+' لنا';
  return txt+' خالص';
 }
+function setBal(el,v,curr){
+ el.textContent=fmtBal(v,curr);
+ el.style.color=v>0?'#dc2626':v<0?'#15803d':'#475569';
+}
 function showProjectBal(){
  var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
  var bf=projectBal(dCurr.value),bt=projectBal(dToCurr.value);
- fromBalBefore.textContent=fmtBal(bf,dCurr.value);
- fromBalAfter.textContent=fmtBal(bf+a,dCurr.value);
- toBalBefore.textContent=fmtBal(bt,dToCurr.value);
- toBalAfter.textContent=fmtBal(bt-b,dToCurr.value);
+ setBal(fromBalBefore,bf,dCurr.value);
+ setBal(fromBalAfter,bf+a,dCurr.value);
+ setBal(toBalBefore,bt,dToCurr.value);
+ setBal(toBalAfter,bt-b,dToCurr.value);
 }
 function setOp(o){exOp=o;calcExchange()}
 function calcExchange(){
