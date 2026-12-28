@@ -40,7 +40,7 @@ html,body{height:100%;overflow:hidden}
 textarea{height:40px}
 #footer a{font-size:14px!important}
 #footer a .pill svg{width:24px!important;height:24px!important}
-.calcWrap{display:flex;gap:6px;align-items:flex-start;flex-wrap:nowrap;margin-top:6px}
+.calcWrap{display:flex;gap:6px;align-items:flex-start;flex-wrap:nowrap;margin-top:6px;max-width:560px}
 .calcBox{background:#e8eef7;border-radius:8px;padding:5px;flex:1;min-width:0}
 .calcBox input{text-align:center;padding:6px;font-size:15px}
 .calcBtns{display:flex;gap:6px;justify-content:center;margin-top:3px}
@@ -56,7 +56,9 @@ textarea{height:40px}
 .marketMini .m3.bad{color:#fca5a5}
 .marketMini .m3.neutral{color:#fde68a}
 .marketMini button{width:auto;padding:4px 10px;font-size:12px;background:#fff;color:#0f3d3e;margin-top:4px}
-@media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px - 56px);height:calc(100dvh - 60px - 64px - 56px)}.saveBar{bottom:64px}#footer a{font-size:16px!important}}
+.bal{border-right:4px solid #000;padding:3px 6px;margin:6px 0;line-height:1.5;font-size:14px;max-width:560px}
+.bal span{font-weight:900}
+@media(min-width:700px){.formRow{grid-template-columns:1fr 1fr 1fr}#toRow .formRow{grid-template-columns:1fr 1fr 1fr}.wrap{height:calc(100vh - 60px - 64px - 56px);height:calc(100dvh - 60px - 64px - 56px)}.saveBar{bottom:64px}#footer a{font-size:16px!important}}
 </style>
 </head>
 <body>
@@ -72,7 +74,7 @@ textarea{height:40px}
 <button id="btnAdvance" onclick="setSub('advance')">دفعة على الحساب</button>
 </div>
 <div class="formRow">
-<div><label>المشروع</label><select id="dProj"></select></div>
+<div><label>المشروع</label><select id="dProj" onchange="calcDebt()"></select></div>
 <div id="catBox"><label>تصنيف المصروف</label>
 <div class="combo"><input id="dCat" placeholder="اكتب أو اختار" autocomplete="off"><div class="comboList" id="catList"></div></div></div>
 <div id="subBox"><label>فرع المصروف</label>
@@ -84,6 +86,7 @@ textarea{height:40px}
 <div id="paidBox"><label>دفعت منه هلق</label><input id="dPaid" type="number" inputmode="decimal" placeholder="0" oninput="calcDebt()"></div>
 </div>
 <div id="toRow" style="display:none">
+<div class="bal"><div>رصيد المشروع قبل : <span id="fromBalBefore">0</span></div><div>رصيد المشروع بعد : <span id="fromBalAfter">0</span></div></div>
 <div class="formRow">
 <div><label>إلى عملة</label><select id="dToCurr" onchange="calcExchange()"></select></div>
 <div><label>المبلغ</label><input id="dToAmt" type="number" inputmode="decimal" placeholder="0" oninput="calcFromTo()"></div>
@@ -103,6 +106,7 @@ textarea{height:40px}
 <button onclick="useMarketPrice()" id="useMarketBtn" style="display:none">استخدم سعر السوق</button>
 </div>
 </div>
+<div class="bal"><div>رصيد المشروع قبل : <span id="toBalBefore">0</span></div><div>رصيد المشروع بعد : <span id="toBalAfter">0</span></div></div>
 </div>
 <div class="formRow">
 <div><label>التاريخ</label><input id="dDate" type="date"></div>
@@ -183,6 +187,31 @@ function combo(input,list,getItems,onPick){
 combo(dCat,catList,function(){return Object.keys(TREE)},function(){dSub.value=''});
 combo(dSub,subList,function(){return TREE[dCat.value.trim()]||[]});
 combo(dWho,whoList,persons);
+function projectBal(curr){
+ if(!dProj.value||!curr)return 0;
+ var bal=0;
+ load('daftar_tx').forEach(function(t){
+  if(String(t.projectId)!==String(dProj.value))return;
+  if(t.type==='qabda'&&t.currency===curr)bal+=parseAmount(t.amount);
+  else if(t.type==='masrouf'&&t.currency===curr)bal-=parseAmount(t.paid!=null?t.paid:t.amount);
+  else if(t.type==='exchange'){
+   if(t.currency===curr)bal-=parseAmount(t.amount);
+   if(t.toCurrency===curr)bal+=parseAmount(t.toAmount);
+  }
+ });
+ return bal;
+}
+function fmtBal(v,curr){
+ return v.toLocaleString('en-US',{maximumFractionDigits:2})+(curr?' '+currName(curr):'');
+}
+function showProjectBal(){
+ var a=parseAmount(dAmt.value),b=parseAmount(dToAmt.value);
+ var bf=projectBal(dCurr.value),bt=projectBal(dToCurr.value);
+ fromBalBefore.textContent=fmtBal(bf,dCurr.value);
+ fromBalAfter.textContent=fmtBal(bf-a,dCurr.value);
+ toBalBefore.textContent=fmtBal(bt,dToCurr.value);
+ toBalAfter.textContent=fmtBal(bt+b,dToCurr.value);
+}
 function getMarketForPair(fc,tc){
  try{
   var rates=JSON.parse(localStorage.getItem('market_rates')||'[]');
@@ -243,6 +272,7 @@ function calcDebt(){
   }else rateNote.textContent='';
   debtBox.style.display='none';
   updateMarketMini();
+  showProjectBal();
   return;
  }
  if(dType!=='masrouf'){debtNote.textContent='';debtBox.style.display='none';return}
