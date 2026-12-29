@@ -1,5 +1,6 @@
 // header.js
 var HEADER_COLOR = '#0F766E';
+var ADMIN_EMAIL = 'anwar.abrash@gmail.com';
 (function(){
   var css = ""
     + "body{padding-top:60px!important;padding-bottom:70px!important}"
@@ -8,7 +9,7 @@ var HEADER_COLOR = '#0F766E';
     + ".topBar #topDate{flex:none!important;white-space:nowrap!important;font-size:14px!important}"
     + ".logoutBtn{width:38px!important;height:38px!important;min-width:38px!important;flex:none!important;background:"+HEADER_COLOR+"!important;border:none!important;cursor:pointer!important;padding:0!important;margin:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}"
     + ".logoutBtn svg{width:28px!important;height:40px!important}"
-    + ".switchBtn{width:38px!important;height:38px!important;min-width:38px!important;flex:none!important;background:#fff!important;border:none!important;cursor:pointer!important;padding:0!important;margin:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:20px!important}"
+    + ".switchBtn{width:38px!important;height:38px!important;min-width:38px!important;flex:none!important;background:#fff!important;border:none!important;cursor:pointer!important;padding:0!important;margin:0!important;border-radius:50%!important;display:none!important;align-items:center!important;justify-content:center!important;font-size:20px!important}"
     + ".topBtns{display:flex!important;gap:6px!important;align-items:center!important;flex:none!important}"
     + ".userName{white-space:nowrap!important;font-size:15px!important;background:#fff!important;color:"+HEADER_COLOR+"!important;padding:5px 8px!important;border-radius:20px!important;display:flex!important;gap:6px!important;align-items:center!important;direction:ltr!important;position:relative!important;min-width:0!important;max-width:62vw!important;box-sizing:border-box!important}"
     + "#headerUserName{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;max-width:140px!important}"
@@ -20,6 +21,20 @@ var HEADER_COLOR = '#0F766E';
     + "@media(max-width:600px){.topBar #topDate{display:none!important}.userName{max-width:calc(100vw - 110px)!important}#headerUserName{max-width:90px!important}}";
   var st=document.createElement('style');st.setAttribute('data-header','1');st.textContent=css;document.head.appendChild(st);
 
+  function sessionEmail(){
+    try{
+      var s=JSON.parse(localStorage.getItem('sb_session')||'null');
+      return ((s&&s.user&&s.user.email)||'').trim().toLowerCase();
+    }catch(e){ return ''; }
+  }
+  function isEmployeeHere(){
+    try{
+      var s=JSON.parse(localStorage.getItem('sb_session')||'null');
+      return !!((s&&(s.is_employee||s.employee_name||s.employeeName||s.role==='employee'))
+        ||localStorage.getItem('employeeName')
+        ||localStorage.getItem('isEmployee')==='1');
+    }catch(e){ return false; }
+  }
   function showName(){
     var a=document.getElementById('headerUserName');
     var b=document.getElementById('headerUserId');
@@ -31,19 +46,24 @@ var HEADER_COLOR = '#0F766E';
     }
   }
   async function checkSwitch(){
+    var btn=document.getElementById('switchBtn');
+    if(!btn) return;
+    if(isEmployeeHere()){ btn.style.setProperty('display','none','important'); return; }
+    var em=sessionEmail();
+    if(em){
+      btn.style.setProperty('display',em===ADMIN_EMAIL?'flex':'none','important');
+      if(em===ADMIN_EMAIL) localStorage.setItem('isAdminApp','1');
+      else localStorage.removeItem('isAdminApp');
+      return;
+    }
     try{
-      var btn=document.getElementById('switchBtn');
-      if(!btn) return;
-      if(btn.style.display==='flex') return;
+      if(!window.supabaseClient) return;
       var res=await supabaseClient.auth.getUser();
-      var user=res.data?res.data.user:null;
+      var user=res&&res.data?res.data.user:null;
       if(!user) return;
-      if((user.email||'').toLowerCase().trim()==='anwar.abrash@gmail.com'){ btn.style.setProperty('display','flex','important'); return; }
-      var r=await supabaseClient.from('subscriptions').select('*').eq('user_id',user.id).eq('app','hawalat').order('created_at',{ascending:false}).limit(1).maybeSingle();
-      var s=r.data;
-      if(s && s.status==='active' && (String(s.plan||'').includes('lifetime') || !s.end_date || s.end_date>=new Date().toISOString().substring(0,10))){
-        btn.style.setProperty('display','flex','important');
-      }
+      var admin=(user.email||'').toLowerCase().trim()===ADMIN_EMAIL;
+      btn.style.setProperty('display',admin?'flex':'none','important');
+      if(admin) localStorage.setItem('isAdminApp','1');
     }catch(e){}
   }
   function build(){
@@ -54,10 +74,12 @@ var HEADER_COLOR = '#0F766E';
     holder.innerHTML='<div class="topBar"><span class="userName"><span id="headerUserName">...</span><span class="userIdBadge" id="headerUserId"></span><button id="adminLinkBtn" class="adminBtn">⋮</button></span>'
       +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'workers.html\'">الموظفين</div><div onclick="location.href=\'../hawala/reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html?app=daftar\'">حزمة الاشتراك</div></div>'
       +'<span id="topDate"></span>'
-      +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" onclick="location.href=\'../hawala/index.html\'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8.5A8.5 8.5 0 0 0 5.6 5.6L4 7"/><path d="M4 3v4h4"/><path d="M4 15.5A8.5 8.5 0 0 0 18.4 18.4L20 17"/><path d="M20 21v-4h-4"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="900" fill="#0F766E" stroke="none">$</text></svg></button>'
+      +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" style="display:none" onclick="location.href=\'../hawala/index.html\'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8.5A8.5 8.5 0 0 0 5.6 5.6L4 7"/><path d="M4 3v4h4"/><path d="M4 15.5A8.5 8.5 0 0 0 18.4 18.4L20 17"/><path d="M20 21v-4h-4"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="900" fill="#0F766E" stroke="none">$</text></svg></button>'
       +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></span></div>';
     showName();
-    [0,600,1500,3000,5000].forEach(function(ms){ setTimeout(checkSwitch,ms); });
+    checkSwitch();
+    [600,1500,3000,5000].forEach(function(ms){ setTimeout(checkSwitch,ms); });
+    setInterval(checkSwitch,2000);
     var d=new Date(),td=document.getElementById('topDate');
     if(td) td.innerText=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     var mb=document.getElementById('adminLinkBtn'),mbox=document.getElementById('menuBox');
@@ -73,7 +95,7 @@ var HEADER_COLOR = '#0F766E';
 })();
 function logout(){
   try{localStorage.setItem('justLoggedOut','1')}catch(e){}
-  try{sessionStorage.clear();localStorage.removeItem('appStarted');localStorage.removeItem('currentUser');localStorage.removeItem('currentUserNumber')}catch(e){}
+  try{sessionStorage.clear();localStorage.removeItem('appStarted');localStorage.removeItem('currentUser');localStorage.removeItem('currentUserNumber');localStorage.removeItem('isAdminApp')}catch(e){}
   if(window.supabaseClient){ supabaseClient.auth.signOut().finally(function(){ location.replace('login.html'); }); }
   else location.replace('login.html');
 }
