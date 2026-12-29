@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>اشتراكي / لوحة التحكم</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
 body{font-family:system-ui;background:#fff;margin:0;padding:0;padding-top:48px;padding-bottom:58px;direction:rtl;text-align:right;font-size:16px;min-height:100dvh}
@@ -101,25 +102,65 @@ th:last-child,td:last-child{min-width:210px}
 <script>
 var MY_ADMIN='anwar.abrash@gmail.com';
 var SHAM_CASH_CODE="350f3b6ed545582ca3398939aa8a65bf";
-var APPS={hawalat:{label:'الحوالات',prices:{1:15,2:20,3:25}},daftar:{label:'الدفتر',prices:{1:15,2:20,3:25}}};
-var urlApp=new URLSearchParams(location.search).get('app');
-var currentApp=APPS[urlApp]?urlApp:(typeof APP!=='undefined'&&APPS[APP]?APP:(typeof SB_APP!=='undefined'&&APPS[SB_APP]?SB_APP:'daftar'));
-var allProfiles=[],selectedPkg=1,locMap={};
-var PKG_LABEL={1:"مشترك واحد",2:"مشتركين",3:"3 مشتركين"};
-function restHeaders(){return {'apikey':SB_KEY,'Authorization':'Bearer '+(sbSession&&sbSession.access_token?sbSession.access_token:SB_KEY),'Content-Type':'application/json'};}
+var MY_URL=(typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:(typeof SB_URL!=='undefined'?SB_URL:'https://epiyxiedashqzpltaklc.supabase.co'));
+var MY_KEY=(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:(typeof SB_KEY!=='undefined'?SB_KEY:'sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ'));
+function readSession(){
+  if(typeof sbSession!=='undefined'&&sbSession&&sbSession.access_token)return sbSession;
+  try{var s=JSON.parse(localStorage.getItem('sb_session')||'null');if(s&&s.access_token)return s;}catch(e){}
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(k&&k.indexOf('-auth-token')>-1){
+        var p=JSON.parse(localStorage.getItem(k)||'null');
+        var sess=p&&(p.currentSession||p);
+        if(sess&&sess.access_token)return sess;
+      }
+    }
+  }catch(e){}
+  return null;
+}
+var MY_SESSION=readSession();
+async function myRefresh(){
+  if(!MY_SESSION||!MY_SESSION.refresh_token)return false;
+  try{
+    var r=await fetch(MY_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':MY_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:MY_SESSION.refresh_token})});
+    if(!r.ok)return false;
+    MY_SESSION=await r.json();
+    localStorage.setItem('sb_session',JSON.stringify(MY_SESSION));
+    return true;
+  }catch(e){return false;}
+}
+function restHeaders(){return {'apikey':MY_KEY,'Authorization':'Bearer '+(MY_SESSION&&MY_SESSION.access_token?MY_SESSION.access_token:MY_KEY),'Content-Type':'application/json'};}
 async function rest(path,method,body){
   var opt={method:method||'GET',headers:restHeaders(),cache:'no-store'};
   if(body){opt.headers['Prefer']='return=representation';opt.body=JSON.stringify(body);}
-  var r=await fetch(SB_URL+'/rest/v1/'+path,opt);
-  if(r.status===401&&typeof sbRefresh==='function'&&await sbRefresh())return rest(path,method,body);
+  var r=await fetch(MY_URL+'/rest/v1/'+path,opt);
+  if(r.status===401&&await myRefresh())return rest(path,method,body);
   var txt=await r.text(),data=null;
   try{data=txt?JSON.parse(txt):null;}catch(e){}
   if(!r.ok)throw new Error((data&&data.message)||('HTTP '+r.status));
   return data;
 }
+var APPS={hawalat:{label:'الحوالات',prices:{1:15,2:20,3:25}},daftar:{label:'الدفتر',prices:{1:15,2:20,3:25}}};
+var urlApp=new URLSearchParams(location.search).get('app');
+var currentApp=APPS[urlApp]?urlApp:(typeof APP!=='undefined'&&APPS[APP]?APP:(typeof SB_APP!=='undefined'&&APPS[SB_APP]?SB_APP:'daftar'));
+var allProfiles=[],selectedPkg=1,locMap={};
+var PKG_LABEL={1:"مشترك واحد",2:"مشتركين",3:"3 مشتركين"};
 function prices(){return APPS[currentApp].prices;}
 function isStillActive(s){if(!s||s.status!=='active')return false;if(s.plan&&s.plan.indexOf('lifetime')>-1)return true;return !(s.end_date&&s.end_date<new Date().toISOString().substring(0,10));}
-function toast(m){var s=String(m||'');if(s.indexOf('ما ')>=0||s.indexOf('خطأ')>=0||s.indexOf('❌')>=0)return showWarnMsg(s);return showCheck();}
+function toast(m){
+  var s=String(m||'');
+  if(s.indexOf('ما ')>=0||s.indexOf('خطأ')>=0||s.indexOf('❌')>=0){
+    if(typeof showWarnMsg==='function')return showWarnMsg(s);
+    alert(s);return;
+  }
+  if(typeof showCheck==='function')return showCheck();
+  alert(s);
+}
+function myConfirm(msg){
+  if(typeof askConfirm==='function')return askConfirm(msg);
+  return Promise.resolve(confirm(msg));
+}
 function copySham(){navigator.clipboard.writeText(SHAM_CASH_CODE);toast('تم نسخ كود شام كاش ✅');}
 function selectPkg(n){selectedPkg=n;[1,2,3].forEach(function(i){document.getElementById('pkg'+i).classList.toggle('sel',i===n)});document.getElementById('pkgInfo').innerText='✅ اخترت: '+PKG_LABEL[n]+' - '+APPS[currentApp].label+' - حوّل '+prices()[n]+' $';}
 function fillPrices(){var p=prices();[1,2,3].forEach(function(i){document.getElementById('price'+i).innerText=p[i]+' $'});document.getElementById('save2').innerText='شهري - وفّر '+(p[1]*2-p[2])+' $';document.getElementById('save3').innerText='شهري - وفّر '+(p[1]*3-p[3])+' $';document.getElementById('newUsers').innerHTML=[1,2,3].map(function(i){return '<option value="'+i+'">'+PKG_LABEL[i]+' - '+p[i]+' $</option>'}).join('');document.getElementById('newPrice').innerHTML=[1,2,3].map(function(i){return '<option value="'+p[i]+'">'+p[i]+' $ - '+PKG_LABEL[i]+'</option>'}).join('')+'<option value="50">50 $</option><option value="200">200 $</option><option value="300">300 $</option>';selectPkg(selectedPkg);}
@@ -131,7 +172,7 @@ async function loadPage(){
     document.getElementById('shamCode').innerText=SHAM_CASH_CODE;
     document.getElementById('uTitle').innerText='📅 اشتراكي - '+APPS[currentApp].label;
     fillPrices();
-    var user=sbSession&&sbSession.user;
+    var user=MY_SESSION&&MY_SESSION.user;
     if(!user){location.href='login.html';return;}
     if((user.email||'').toLowerCase().trim()===MY_ADMIN){document.getElementById('adminView').style.display='block';setApp(currentApp);return;}
     document.getElementById('userView').style.display='block';
@@ -232,9 +273,9 @@ async function toggleSub(id,checked){
   }catch(e){toast('خطأ: '+e.message);}
 }
 async function extendById(id){try{var data=await getSubById(id);if(!data)return;if(data.plan&&data.plan.indexOf('lifetime')>-1)return toast('هاد بيع قطعة - مدى الحياة ♾️');var base=data.end_date?new Date(data.end_date):new Date();if(base<new Date())base=new Date();base.setMonth(base.getMonth()+1);await rest('subscriptions?id=eq.'+id,'PATCH',{end_date:base.toISOString().substring(0,10),status:'active'});toast('تم التمديد شهر ✅');loadSubs();}catch(e){toast('خطأ: '+e.message);}}
-async function subtractById(id){try{var data=await getSubById(id);if(!data)return;if(data.plan&&data.plan.indexOf('lifetime')>-1)return toast('هاد بيع قطعة - مدى الحياة ♾️');if(!data.end_date)return toast('ما عندو تاريخ انتهاء');if(!await askConfirm('متأكد بدك تنقص شهر؟'))return;var base=new Date(data.end_date);base.setMonth(base.getMonth()-1);await rest('subscriptions?id=eq.'+id,'PATCH',{end_date:base.toISOString().substring(0,10)});toast('تم تنقيص شهر ➖');loadSubs();}catch(e){toast('خطأ: '+e.message);}}
-async function deleteSub(id){try{if(!await askConfirm('حذف اشتراك '+APPS[currentApp].label+' بس؟'))return;await rest('subscriptions?id=eq.'+id,'DELETE');toast('انحذف 🗑️');loadSubs();}catch(e){toast('ما انحذف: '+e.message);}}
-async function deletePerson(id){try{var p=allProfiles.find(function(x){return x.id===id;});if(!await askConfirm('حذف نهائي لـ '+(p?p.username:'')+' من البرنامجين؟'))return;await rest('rpc/admin_delete_person','POST',{target:id});toast('انحذف نهائياً 🗑️');loadSubs();}catch(e){toast('ما انحذف: '+e.message);}}
+async function subtractById(id){try{var data=await getSubById(id);if(!data)return;if(data.plan&&data.plan.indexOf('lifetime')>-1)return toast('هاد بيع قطعة - مدى الحياة ♾️');if(!data.end_date)return toast('ما عندو تاريخ انتهاء');if(!await myConfirm('متأكد بدك تنقص شهر؟'))return;var base=new Date(data.end_date);base.setMonth(base.getMonth()-1);await rest('subscriptions?id=eq.'+id,'PATCH',{end_date:base.toISOString().substring(0,10)});toast('تم تنقيص شهر ➖');loadSubs();}catch(e){toast('خطأ: '+e.message);}}
+async function deleteSub(id){try{if(!await myConfirm('حذف اشتراك '+APPS[currentApp].label+' بس؟'))return;await rest('subscriptions?id=eq.'+id,'DELETE');toast('انحذف 🗑️');loadSubs();}catch(e){toast('ما انحذف: '+e.message);}}
+async function deletePerson(id){try{var p=allProfiles.find(function(x){return x.id===id;});if(!await myConfirm('حذف نهائي لـ '+(p?p.username:'')+' من البرنامجين؟'))return;await rest('rpc/admin_delete_person','POST',{target:id});toast('انحذف نهائياً 🗑️');loadSubs();}catch(e){toast('ما انحذف: '+e.message);}}
 loadPage();
 </script>
 </body>
