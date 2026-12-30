@@ -2,7 +2,18 @@
 function _get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function _set(k,v){localStorage.setItem(k,JSON.stringify(v))}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function parseAmount(v){if(v==null||v==='')return 0;var s=String(v).trim(),ar='٠١٢٣٤٥٦٧٨٩',o='';for(var i=0;i<s.length;i++){var ai=ar.indexOf(s[i]);o+=ai>=0?ai:s[i]}o=o.replace(/,/g,'').replace(/،/g,'').replace(/\s/g,'');var n=Number(o);return isNaN(n)?0:n}
+// الأرقام بكسورها: 10.7 بتضل 10.7 ، و 10,7 كمان 10.7 ، لحد منزلتين
+function parseAmount(v){
+ if(v==null||v==='')return 0;
+ var s=String(v).trim(),ar='٠١٢٣٤٥٦٧٨٩',o='';
+ for(var i=0;i<s.length;i++){var ai=ar.indexOf(s[i]);o+=ai>=0?ai:s[i]}
+ o=o.replace(/٫/g,'.').replace(/\s/g,'');
+ if(o.indexOf('.')===-1&&(o.match(/,/g)||[]).length===1)o=o.replace(',','.');
+ o=o.replace(/,/g,'').replace(/،/g,'');
+ var n=Number(o);
+ return isNaN(n)?0:Math.round(n*100)/100;
+}
+function fmtAmount(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
 function sbNormCurr(c){if(!Array.isArray(c))return null;var o=[];c.forEach(function(x){if(typeof x==='string'){if(x)o.push({name:x,code:x})}else if(x&&(x.code||x.symbol||x.id)){var cd=x.code||x.symbol||x.id;o.push({name:x.name||x.label||cd,code:cd})}});return o.length?o:null}
 function getMyCurrencies(){return sbNormCurr(_get('my_currencies',null))||[{name:'دولار أمريكي',code:'USD'},{name:'ليرة سورية',code:'SYP'},{name:'ليرة تركية',code:'TRY'}]}
 function fillCurrencySelect(sel){if(!sel)return;var old=sel.value;sel.innerHTML=getMyCurrencies().map(function(c){return '<option value="'+c.code+'">'+c.name+' - '+c.code+'</option>'}).join('');if(old)sel.value=old}
@@ -16,7 +27,12 @@ function showSuccess(){return showCheck()}
 function askConfirm(){return new Promise(function(res){var o=document.getElementById('commonOverlay'),b=document.getElementById('commonBoxContent'),btns=document.getElementById('commonConfirmBtns'),yes=document.getElementById('commonConfirmYes'),no=document.getElementById('commonConfirmNo');b.style.cssText='';o.classList.remove('show');void o.offsetWidth;b.innerHTML=buildCommonSvg('warning');btns.style.display='flex';o.classList.add('show');var done=function(v){o.classList.remove('show');btns.style.display='none';yes.onclick=no.onclick=o.onclick=null;res(v)};yes.onclick=function(){done(true)};no.onclick=function(){done(false)};o.onclick=function(e){if(e.target===o)done(false)}})}
 function showWarnMsg(msg){return new Promise(function(res){var o=document.getElementById('commonOverlay');if(!o){alert(msg);return res(true)}var b=document.getElementById('commonBoxContent');document.getElementById('commonConfirmBtns').style.display='none';o.classList.remove('show');void o.offsetWidth;b.style.cssText='width:auto;height:auto;min-width:260px;max-width:90vw;background:#fff!important;border-radius:16px;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;transform:scale(.9);opacity:1';b.innerHTML='<div style="width:48px;height:48px;min-width:48px;border-radius:50%;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:26px">⚠️</div><div style="font-size:18px;font-weight:800;color:#111;line-height:1.4;text-align:right">'+msg+'</div>';o.classList.add('show');o.style.background='rgba(0,0,0,.25)';var close=function(){o.classList.remove('show');o.style.background='transparent';b.style.cssText='';o.onclick=null;res(true)};setTimeout(close,1800);o.onclick=function(e){if(e.target===o)close()}})}
 window.showWarnMsg=showWarnMsg;
-(function(){var _orig=Number.prototype.toLocaleString;Number.prototype.toLocaleString=function(locales,options){return _orig.call(this,'en-US',options)}})();
+// العرض بكسور لحد منزلتين بكل الصفحات، بدون تقريب لعدد صحيح
+(function(){var _orig=Number.prototype.toLocaleString;Number.prototype.toLocaleString=function(locales,options){
+ if(!options)options={minimumFractionDigits:0,maximumFractionDigits:2};
+ else if(options.maximumFractionDigits===undefined)options.maximumFractionDigits=2;
+ return _orig.call(this,'en-US',options);
+}})();
 
 // ===== قفل اشتراك الدفتر =====
 (function(){
