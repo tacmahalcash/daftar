@@ -50,7 +50,8 @@ button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;b
 var editOld=null;
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
 function load(k,d){try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}}
-function fmt(n){return Number(n||0).toLocaleString()}
+function fmt(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function r2(n){return Math.round(Number(n||0)*100)/100}
 function paidOf(t){return t.paid!==undefined?Number(t.paid):(t.method==='دين'?0:Number(t.amount))}
 function clearSearch(){fSearch.value='';render();fSearch.focus()}
 function openBab(){editOld=null;babTitle.textContent='صاحب مهنة جديد';pName.value='';pJob.value='';bab.classList.add('show');setTimeout(function(){pName.focus()},100)}
@@ -104,8 +105,9 @@ function render(){
     if(t.type==='masrouf'){total+=Number(t.amount);paid+=paidOf(t)}
     else paid+=Number(t.amount);
    });
+   total=r2(total);paid=r2(paid);
    if(!total&&!paid)return '';
-   var debt=total-paid;
+   var debt=r2(total-paid);
    return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
    +'<div class="baqi '+(debt>0?'red':'green')+'">'+(debt>0?'له '+fmt(debt):debt<0?'لنا '+fmt(-debt):'خالص')+'</div>'
    +'<div class="small">المجموع: '+fmt(total)+'<br>دفعت: <span class="green">'+fmt(paid)+'</span></div></div>';

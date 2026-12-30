@@ -70,7 +70,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 <script>
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
-function fmt(n){return Math.round(Number(n||0)).toLocaleString()}
+function fmt(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
 function normDate(v){
  if(!v)return '';
  var s=String(v).slice(0,10);

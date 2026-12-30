@@ -84,7 +84,7 @@ label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
 <div id="bab"><div class="babBox"><b id="babTitle">دفعة من الدين</b>
 <label>المشروع</label><select id="payProject"></select>
 <label>العملة</label><select id="payCurr"></select>
-<label>المبلغ</label><input id="payAmt" type="number" inputmode="decimal" placeholder="0">
+<label>المبلغ</label><input id="payAmt" type="number" inputmode="decimal" step="0.01" placeholder="0">
 <label>التاريخ</label><input id="payDate" type="date">
 <div class="babBtns"><button onclick="payDebt()">حفظ</button>
 <button class="cancel" onclick="bab.classList.remove('show')">إلغاء</button></div></div></div>
@@ -94,7 +94,8 @@ label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
 <script>
 function load(k,d){try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}}
 function currName(c){var x=getMyCurrencies().find(function(y){return y.code===c});return x?x.name:c}
-function fmt(n){return Number(n||0).toLocaleString()}
+function fmt(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function r2(n){return Math.round(Number(n||0)*100)/100}
 function paidOf(t){return t.paid!==undefined?Number(t.paid):(t.method==='دين'?0:Number(t.amount))}
 function normDate(v){
  if(!v)return '';
@@ -171,7 +172,8 @@ function totals(tx){
    if(t.type==='masrouf'){total+=Number(t.amount);paid+=paidOf(t);if(t.advance)adv+=Number(t.amount)}
    else paid+=Number(t.amount);
   });
-  return {curr:c,total:total,paid:paid,adv:adv,debt:total-paid};
+  total=r2(total);paid=r2(paid);adv=r2(adv);
+  return {curr:c,total:total,paid:paid,adv:adv,debt:r2(total-paid)};
  }).filter(function(g){return g.total||g.paid});
 }
 function byProject(tx,projects){
@@ -305,7 +307,7 @@ function render(){
    +'<small>'+[(pn?'📌 '+pn:'بدون مشروع'),normDate(t.date)].filter(Boolean).join(' | ')+'</small>'+acts(t)+'</div>'
    +'<div class="amt green">دفعت '+fmt(t.amount)+' '+currName(t.currency)+'</div></div>';
   }
-  var rest=Number(t.amount)-paidOf(t);
+  var rest=r2(Number(t.amount)-paidOf(t));
   return '<div class="op"><div><b>🧾 '+(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':'')+'</b>'
   +(t.note?'<small>'+t.note+'</small>':'')
   +'<small>'+[(pn?'📌 '+pn:'بدون مشروع'),normDate(t.date)].filter(Boolean).join(' | ')+'</small>'+acts(t)+'</div>'
