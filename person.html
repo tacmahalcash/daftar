@@ -45,7 +45,7 @@ label{display:block;font-weight:bold;margin:8px 0 4px;font-size:15px}
 .babBtns .cancel{background:#e2e8f0;color:#0f172a}
 .projCard{background:#fff;border:2px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:8px 0}
 .projCard b{color:#0f766e;font-size:16px}
-.projLine{display:flex;justify-content:space-between;gap:8px;font-weight:bold;font-size:14px;padding:3px 0}
+.projLine{display:flex;justify-content:space-between;gap:8px;font-weight:bold;font-size:14px;padding:3px 0;flex-wrap:wrap}
 @media(min-width:700px){body{padding-bottom:64px}.filters{grid-template-columns:2fr 1fr 1fr;align-items:end}.filters .wide{grid-column:auto}}
 </style></head><body>
 <div id="header"></div><div class="wrap" id="pdfArea">
@@ -113,14 +113,14 @@ payDate.value=todayStr();
 var defFrom='',defTo='',filtersInit=false,editPayId=null;
 function fillProjects(sel){
  var projects=load('daftar_projects','[]');
- payProject.innerHTML='<option value="">بدون مشروع</option>'+projects.map(function(p){
+ payProject.innerHTML='<option value="">اختر المشروع</option>'+projects.map(function(p){
   return '<option value="'+p.id+'">'+p.name+'</option>'}).join('');
  payProject.value=sel||'';
 }
 function openBab(){
  editPayId=null;babTitle.textContent='دفعة من الدين';
  fillProjects('');payAmt.value='';payDate.value=todayStr();
- bab.classList.add('show');setTimeout(function(){payAmt.focus()},100);
+ bab.classList.add('show');
 }
 function editPay(id){
  var t=load('daftar_tx','[]').find(function(x){return String(x.id)===String(id)});
@@ -149,17 +149,15 @@ function matchTx(t,projects){
  return hay.indexOf(q)!==-1;
 }
 async function payDebt(){
+ if(!payProject.value){await showWarnMsg('اختر المشروع');payProject.focus();return}
  var amt=parseAmount(payAmt.value);
  if(!amt){await showWarnMsg('اكتب المبلغ');return}
  var tx=load('daftar_tx','[]');
  if(editPayId){
   var t=tx.find(function(x){return String(x.id)===String(editPayId)});
-  if(t){t.amount=amt;t.paid=amt;t.currency=payCurr.value;t.date=payDate.value;
-   if(payProject.value)t.projectId=payProject.value;else delete t.projectId;}
+  if(t){t.amount=amt;t.paid=amt;t.currency=payCurr.value;t.date=payDate.value;t.projectId=payProject.value;}
  }else{
-  var nt={id:Date.now(),type:'personPayment',to:name,amount:amt,paid:amt,currency:payCurr.value,date:payDate.value,note:'دفعة من الدين'};
-  if(payProject.value)nt.projectId=payProject.value;
-  tx.push(nt);
+  tx.push({id:Date.now(),type:'personPayment',to:name,amount:amt,paid:amt,currency:payCurr.value,date:payDate.value,note:'دفعة من الدين',projectId:payProject.value});
  }
  localStorage.setItem('daftar_tx',JSON.stringify(tx));
  editPayId=null;bab.classList.remove('show');render();await showCheck();
@@ -209,6 +207,7 @@ function shareWhats(){
    g.rows.forEach(function(r){
     lines.push('سحبنا: '+fmt(r.total)+' '+currName(r.curr)+' | دفعنا: '+fmt(r.paid)+' '+currName(r.curr)
      +' | '+(r.debt>0?'الباقي لكم '+fmt(r.debt):r.debt<0?'الباقي علينا '+fmt(-r.debt):'خالص ✅')+' '+currName(r.curr));
+    if(r.adv)lines.push('سحبات على الحساب: '+fmt(r.adv)+' '+currName(r.curr));
    });
   });
  }
@@ -288,7 +287,8 @@ function render(){
       return '<div class="projLine"><span>'+currName(r.curr)+'</span>'
       +'<span>سحبنا '+fmt(r.total)+'</span>'
       +'<span class="green">دفعنا '+fmt(r.paid)+'</span>'
-      +'<span class="'+(r.debt>0?'red':'green')+'">'+(r.debt>0?'الباقي له '+fmt(r.debt):r.debt<0?'الباقي لنا '+fmt(-r.debt):'خالص ✅')+'</span></div>';
+      +'<span class="'+(r.debt>0?'red':'green')+'">'+(r.debt>0?'الباقي له '+fmt(r.debt):r.debt<0?'الباقي لنا '+fmt(-r.debt):'خالص ✅')+'</span></div>'
+      +(r.adv?'<div class="projLine"><span>سحبات على الحساب: '+fmt(r.adv)+' '+currName(r.curr)+'</span></div>':'');
      }).join('')+'</div>';
     }).join('')+'</div>'
   : '';
