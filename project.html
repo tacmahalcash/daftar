@@ -145,7 +145,7 @@ function render(){
  summary.innerHTML=tiles.join('');
  var filtering=isFiltering();
  pPeriod.textContent=filtering?periodTxt():'';
- var shown=shownAll.slice().sort(function(a,b){
+ var shown=shownAll.filter(function(t){return t.type!=='personPayment'}).sort(function(a,b){
   var da=normDate(a.date),db=normDate(b.date);
   return da<db?1:da>db?-1:b.id-a.id;
  });
@@ -162,9 +162,6 @@ function render(){
    title='💱 تصريف إلى '+currName(t.toCurrency);
    amtHtml='<div class="amt"><span class="minus">-'+fmt(t.amount)+' '+currName(t.currency)+'</span>'
    +'<br><span class="plus">+'+fmt(t.toAmount)+' '+currName(t.toCurrency)+'</span></div>';
-  }else if(t.type==='personPayment'){
-   title='💵 دفعة من الدين';who=t.to?'لـ '+t.to:'';
-   amtHtml='<div class="amt minus">-'+fmt(t.amount)+' '+currName(t.currency)+'</div>';
   }else{
    title='🧾 '+(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':'');
    who=t.to?'لـ '+t.to:'';
