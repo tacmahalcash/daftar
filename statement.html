@@ -154,11 +154,13 @@ function flipWords(root,toOwner){
  while(walker.nextNode())nodes.push(walker.currentNode);
  nodes.forEach(function(n){
   if(toOwner){
-   n.nodeValue=n.nodeValue.replace(/الباقي له/g,'الباقي لكم').replace(/الباقي لنا/g,'الباقي علينا')
-    .replace(/ له(?=\s|$)/g,' لكم').replace(/ لنا(?=\s|$)/g,' علينا');
+   n.nodeValue=n.nodeValue.replace(/الباقي له/g,'الباقي \u0001').replace(/الباقي لنا/g,'الباقي علينا')
+    .replace(/ له(?=\s|$)/g,' \u0001').replace(/ لنا(?=\s|$)/g,' علينا')
+    .replace(/\u0001/g,'لنا');
   }else{
-   n.nodeValue=n.nodeValue.replace(/الباقي لكم/g,'الباقي له').replace(/الباقي علينا/g,'الباقي لنا')
-    .replace(/ لكم(?=\s|$)/g,' له').replace(/ علينا(?=\s|$)/g,' لنا');
+   n.nodeValue=n.nodeValue.replace(/الباقي لنا/g,'الباقي \u0001').replace(/الباقي علينا/g,'الباقي لنا')
+    .replace(/ لنا(?=\s|$)/g,' \u0001').replace(/ علينا(?=\s|$)/g,' لنا')
+    .replace(/\u0001/g,'له');
   }
  });
 }

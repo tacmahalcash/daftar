@@ -89,7 +89,7 @@ window.showWarnMsg=showWarnMsg;
   if(page==='login.html'||page==='admin.html')return;
   var deviceId=localStorage.getItem('device_id');
   if(!deviceId){deviceId='d'+Date.now()+'-'+Math.random().toString(36).slice(2,10);localStorage.setItem('device_id',deviceId)}
-  var client=null,user=null,started=false;
+  var client=null,user=null,started=false,pushing=false,pushAgain=false;
   function isSyncKey(k){return k&&(k.indexOf('daftar_')===0||k==='my_currencies')}
   function dirty(){try{return JSON.parse(localStorage.getItem('__daftar_dirty')||'[]')}catch(e){return[]}}
   function setDirty(a){localStorage.setItem('__daftar_dirty',JSON.stringify(a))}
@@ -124,19 +124,29 @@ window.showWarnMsg=showWarnMsg;
   }
   function push(){
     if(!client||!user||!navigator.onLine)return;
+    if(pushing){pushAgain=true;return}
     var d=dirty();if(!d.length)return;
+    pushing=true;
+    var snapshot={};
     var rows=d.map(function(k){
-      var v;try{v=JSON.parse(localStorage.getItem(k)||'null')}catch(e){v=localStorage.getItem(k)}
+      snapshot[k]=localStorage.getItem(k);
+      var v;try{v=JSON.parse(snapshot[k]||'null')}catch(e){v=snapshot[k]}
       return {user_id:user.id,app:'daftar',key:k,value:v,updated_at:new Date().toISOString()};
     });
     client.from('app_data').upsert(rows).then(function(r){
-      if(!r||!r.error)setDirty([]);
-    },function(){});
+      pushing=false;
+      if(!r||!r.error){
+        var left=dirty().filter(function(k){return localStorage.getItem(k)!==snapshot[k]});
+        setDirty(left);
+        if(left.length||pushAgain){pushAgain=false;setTimeout(push,300)}
+      }else if(pushAgain){pushAgain=false;setTimeout(push,3000)}
+    },function(){pushing=false;if(pushAgain){pushAgain=false;setTimeout(push,3000)}});
   }
   function pull(){
     if(!client||!user)return;
-    if(dirty().length){push();return}
+    if(dirty().length||pushing){push();return}
     client.from('app_data').select('key,value').eq('user_id',user.id).eq('app','daftar').then(function(r){
+      if(dirty().length||pushing){push();return}
       var rows=(r&&r.data)||[];
       if(!rows.length){
         var keys=[];
@@ -146,13 +156,11 @@ window.showWarnMsg=showWarnMsg;
       }
       var changed=false;
       rows.forEach(function(row){
+        if(dirty().indexOf(row.key)>-1)return;
         var v=JSON.stringify(row.value);
         if(localStorage.getItem(row.key)!==v){origSet(row.key,v);changed=true}
       });
-      if(changed&&!sessionStorage.getItem('daftar_pulled')){
-        sessionStorage.setItem('daftar_pulled','1');
-        location.reload();
-      }
+      if(changed)location.reload();
     },function(){});
   }
   function start(){
