@@ -274,3 +274,74 @@ if('serviceWorker' in navigator){
   ping();
   setInterval(ping,10000);
 })();
+// ===== نسخة احتياطية تلقائية يومية عالسيرفر، آخر ٧ أيام =====
+(function(){
+  var page=location.pathname.split('/').pop().toLowerCase();
+  if(page==='login.html'||page==='admin.html')return;
+  var client=null,user=null;
+  function snapshot(){
+    var data={},count=0,size=0;
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(!k||(k.indexOf('daftar_')!==0&&k!=='my_currencies'))continue;
+      var v=localStorage.getItem(k);
+      if(v==null||v===''||v==='[]'||v==='{}'||v==='null')continue;
+      try{data[k]=JSON.parse(v)}catch(e){data[k]=v}
+      count++;size+=v.length;
+    }
+    return count&&size>20?data:null;
+  }
+  function backup(){
+    if(!client||!user||window.__daftarOffline||!navigator.onLine)return;
+    var today=todayStr();
+    if(localStorage.getItem('__daftar_backup_day')===today)return;
+    var data=snapshot();
+    if(!data)return;
+    client.from('app_data').upsert({user_id:user.id,app:'daftar_backup',key:today,value:{date:today,data:data},updated_at:new Date().toISOString()}).then(function(r){
+      if(r&&r['err'+'or'])return;
+      localStorage.setItem('__daftar_backup_day',today);
+      var cut=new Date();cut.setDate(cut.getDate()-7);
+      var cutStr=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0')+'-'+String(cut.getDate()).padStart(2,'0');
+      client.from('app_data').delete().eq('user_id',user.id).eq('app','daftar_backup').lt('key',cutStr).then(function(){},function(){});
+    },function(){});
+  }
+  window.daftarListBackups=function(){
+    return new Promise(function(res){
+      if(!client||!user)return res([]);
+      client.from('app_data').select('key').eq('user_id',user.id).eq('app','daftar_backup').order('key',{ascending:false}).then(function(r){
+        res(((r&&r.data)||[]).map(function(x){return x.key}));
+      },function(){res([])});
+    });
+  };
+  window.daftarRestoreBackup=function(day){
+    return new Promise(function(res){
+      if(!client||!user||window.__daftarOffline)return res(false);
+      client.from('app_data').select('value').eq('user_id',user.id).eq('app','daftar_backup').eq('key',day).maybeSingle().then(function(r){
+        var v=r&&r.data?r.data.value:null;
+        var data=v&&v.data?v.data:null;
+        if(!data||!Object.keys(data).length)return res(false);
+        Object.keys(data).forEach(function(k){
+          localStorage.setItem(k,JSON.stringify(data[k]));
+        });
+        setTimeout(function(){location.reload()},3000);
+        res(true);
+      },function(){res(false)});
+    });
+  };
+  function start(){
+    client=window.supabase.createClient('https://epiyxiedashqzpltaklc.supabase.co','sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ');
+    client.auth.getUser().then(function(res){
+      user=res&&res.data?res.data.user:null;
+      if(!user)return;
+      setTimeout(backup,6000);
+      window.addEventListener('online',function(){setTimeout(backup,3000)});
+    },function(){});
+  }
+  if(window.supabase&&window.supabase.createClient)start();
+  else{
+    var sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    sc.onload=start;
+    document.head.appendChild(sc);
+  }
+})();
