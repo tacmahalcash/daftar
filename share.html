@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كشف الحساب</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a}
+.wrap{width:100%;max-width:800px;margin:0 auto;padding:14px}
+h1{text-align:center;color:#0f766e;font-size:22px;margin:6px 0 2px}
+.owner{text-align:center;font-weight:900;font-size:19px;margin:2px 0 12px}
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
+.card h2{margin:0 0 8px;font-size:19px;color:#0f766e}
+.tiles{display:grid;gap:8px}
+.curr{border:2px solid #0f766e;border-radius:10px;padding:10px;text-align:center;min-width:0}
+.currName{font-weight:bold}.baqi{font-weight:900;font-size:19px;margin:3px 0}
+.green{color:#15803d}.red{color:#dc2626}
+.small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
+.projHead{cursor:pointer}
+.tap{text-align:center;color:#64748b;font-weight:bold;font-size:13px;margin-top:8px}
+.ops{display:none;margin-top:8px}.ops.show{display:block}
+.op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.op b{font-size:16px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
+.amt{font-weight:bold;white-space:nowrap;text-align:left}
+.plus{color:#15803d}.minus{color:#dc2626}
+.runBal{font-size:13px;font-weight:bold;color:#475569;margin-top:4px}
+.empty{text-align:center;color:#64748b;padding:20px;font-weight:bold}
+</style></head><body>
+<div class="wrap">
+<h1>📄 كشف الحساب</h1>
+<div class="owner" id="ownerName">عم نحمّل...</div>
+<div id="content"></div>
+</div>
+<script>
+var SB_URL='https://epiyxiedashqzpltaklc.supabase.co';
+var SB_KEY='sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ';
+var token=new URLSearchParams(location.search).get('t')||'';
+var CURR=[];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function currName(c){var x=CURR.find(function(y){return (y.code||y)===c});return x?(x.name||x.code||x):c}
+function fmt(n){return Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function normDate(v){if(!v)return'';var s=String(v).slice(0,10),m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);return s}
+function sums(tx){
+ var o={};
+ function g(c){if(!o[c])o[c]={q:0,m:0,xOut:0,xIn:0};return o[c]}
+ tx.forEach(function(t){
+  if(t.type==='qabda')g(t.currency).q+=Number(t.amount||0);
+  else if(t.type==='masrouf')g(t.currency).m+=Number(t.amount||0);
+  else if(t.type==='exchange'){g(t.currency).xOut+=Number(t.amount||0);g(t.toCurrency).xIn+=Number(t.toAmount||0)}
+ });
+ return o;
+}
+function tilesHtml(s){
+ var cs=Object.keys(s).filter(function(c){var d=s[c];return d.q||d.m||d.xOut||d.xIn});
+ if(!cs.length)return '<div class="empty">لسا ما في حركات</div>';
+ return '<div class="tiles" style="grid-template-columns:repeat('+cs.length+',1fr)">'+cs.map(function(c){
+  var d=s[c],b=d.q-d.m-d.xOut+d.xIn;
+  return '<div class="curr"><div class="currName">'+esc(currName(c))+'</div>'
+  +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
+  +'<div class="small">'
+  +(d.q?'المقبوض: <span class="green">'+fmt(d.q)+'</span><br>':'')
+  +(d.m?'المدفوع: <span class="red">'+fmt(d.m)+'</span><br>':'')
+  +(d.xOut?'صرفت تصريف: <span class="red">'+fmt(d.xOut)+'</span><br>':'')
+  +(d.xIn?'إجاني تصريف: <span class="green">'+fmt(d.xIn)+'</span>':'')
+  +'</div></div>';
+ }).join('')+'</div>';
+}
+function running(tx){
+ var bal={},out={};
+ tx.slice().sort(function(a,b){var da=normDate(a.date),db=normDate(b.date);return da<db?-1:da>db?1:a.id-b.id}).forEach(function(t){
+  function bt(c){var v=bal[c]||0;return '<div class="runBal">الرصيد: <b class="'+(v>0?'red':v<0?'green':'')+'">'+fmt(Math.abs(v))+' '+esc(currName(c))+' '+(v>0?'له':v<0?'لنا':'خالص')+'</b></div>'}
+  if(t.type==='qabda'){bal[t.currency]=(bal[t.currency]||0)+Number(t.amount||0);out[t.id]=bt(t.currency)}
+  else if(t.type==='exchange'){bal[t.currency]=(bal[t.currency]||0)-Number(t.amount||0);bal[t.toCurrency]=(bal[t.toCurrency]||0)+Number(t.toAmount||0);out[t.id]=bt(t.currency)+bt(t.toCurrency)}
+  else{bal[t.currency]=(bal[t.currency]||0)-Number(t.amount||0);out[t.id]=bt(t.currency)}
+ });
+ return out;
+}
+function opsHtml(tx){
+ if(!tx.length)return '<div class="empty">لسا ما في حركات</div>';
+ var run=running(tx);
+ var shown=tx.slice().sort(function(a,b){var da=normDate(a.date),db=normDate(b.date);return da<db?1:da>db?-1:b.id-a.id});
+ return shown.map(function(t){
+  var title,who='',amt;
+  if(t.type==='qabda'){title='💰 قبضة';who=t.from?'من '+t.from:'';amt='<div class="amt plus">+'+fmt(t.amount)+' '+esc(currName(t.currency))+'</div>'}
+  else if(t.type==='exchange'){title='💱 تصريف إلى '+currName(t.toCurrency);amt='<div class="amt"><span class="minus">-'+fmt(t.amount)+' '+esc(currName(t.currency))+'</span><br><span class="plus">+'+fmt(t.toAmount)+' '+esc(currName(t.toCurrency))+'</span></div>'}
+  else{title='🧾 '+(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':'');who=t.to?'لـ '+t.to:'';amt='<div class="amt minus">-'+fmt(t.amount)+' '+esc(currName(t.currency))+'</div>'}
+  return '<div class="op"><div><b>'+esc(title)+'</b>'+(t.note?'<small>'+esc(t.note)+'</small>':'')
+  +'<small>'+esc([who,normDate(t.date),t.method||''].filter(Boolean).join(' | '))+'</small></div>'
+  +'<div>'+amt+(run[t.id]||'')+'</div></div>';
+ }).join('');
+}
+function render(d){
+ CURR=Array.isArray(d.currencies)?d.currencies:[];
+ ownerName.textContent=d.owner||'';
+ var projects=d.projects||[],tx=d.tx||[];
+ var html='<div class="card"><h2>المجموع الكلي لكل المشاريع</h2>'+tilesHtml(sums(tx))+'</div>';
+ html+=projects.map(function(p,i){
+  var ptx=tx.filter(function(t){return String(t.projectId)===String(p.id)});
+  return '<div class="card"><div class="projHead" onclick="document.getElementById(\'ops'+i+'\').classList.toggle(\'show\')">'
+  +'<h2>'+esc(p.name)+'</h2>'+tilesHtml(sums(ptx))
+  +'<div class="tap">اكبس لتشوف التفاصيل ▾</div></div>'
+  +'<div class="ops" id="ops'+i+'">'+opsHtml(ptx)+'</div></div>';
+ }).join('');
+ content.innerHTML=html||'<div class="card empty">ما في مشاريع</div>';
+}
+if(!token){ownerName.textContent='';content.innerHTML='<div class="card empty">الرابط ناقص</div>'}
+else fetch(SB_URL+'/rest/v1/rpc/get_daftar_share',{
+ method:'POST',
+ headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},
+ body:JSON.stringify({p_token:token})
+}).then(function(r){return r.json()}).then(function(d){
+ if(!d){ownerName.textContent='';content.innerHTML='<div class="card empty">هالرابط ما عاد شغال</div>';return}
+ render(d);
+}).catch(function(){ownerName.textContent='';content.innerHTML='<div class="card empty">ما قدرنا نحمّل الكشف، جرّب مرة تانية</div>'});
+</script></body></html>

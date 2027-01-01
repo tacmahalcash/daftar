@@ -251,8 +251,57 @@ function render(){
   +(tiles.length?'<div class="currs" style="grid-template-columns:repeat('+tiles.length+',1fr)">'+tiles.join('')+'</div>':'')
   +'<div class="sup">نسبة الإشراف: '+(sup?fmt(sup)+'%':'غير محددة')+'</div>'
   +'<div class="debts">الديون: '+(debtTxt.length?debtTxt.join(' + '):'0')+'</div>'
-  +'<button class="reportBtn" onclick="showReport(event,'+p.id+')">📊 التقارير</button></div>';
+  +'<button class="reportBtn" onclick="showReport(event,'+p.id+')">📊 التقارير</button>'
+  +'<button class="reportBtn" style="background:#2563eb" onclick="shareOwner(event,'+p.id+')">🔗 رابط كشف صاحب المشروع</button>'
+  +'<button class="reportBtn" style="background:#e2e8f0;color:#dc2626" onclick="unshareOwner(event,'+p.id+')">إلغاء رابط الكشف</button></div>';
  }).join('');
+}
+function normOwner(s){return String(s||'').trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ')}
+function shareClient(){return window.supabase.createClient('https://epiyxiedashqzpltaklc.supabase.co','sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ')}
+async function shareOwner(e,id){
+ e.stopPropagation();
+ var p=load('daftar_projects').find(function(x){return String(x.id)===String(id)});
+ if(!p||!p.owner||!p.owner.trim()){await showWarnMsg('اكتب اسم صاحب العقار أولاً');return}
+ if(window.__daftarOffline||!navigator.onLine){await showWarnMsg('غير متصل بالنت');return}
+ var tokens={};try{tokens=JSON.parse(localStorage.getItem('daftar_share_tokens')||'{}')}catch(err){}
+ var k=normOwner(p.owner),token=tokens[k];
+ if(!token){
+  var a=new Uint8Array(24);crypto.getRandomValues(a);
+  token=Array.from(a).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+  tokens[k]=token;
+  localStorage.setItem('daftar_share_tokens',JSON.stringify(tokens));
+ }
+ try{
+  var client=shareClient();
+  var res=await client.auth.getUser();
+  var user=res&&res.data?res.data.user:null;
+  if(!user){await showWarnMsg('سجل دخول أولاً');return}
+  var r=await client.from('app_data').upsert({user_id:user.id,app:'daftar_share',key:token,value:{owner:p.owner.trim()},updated_at:new Date().toISOString()});
+  if(r&&r.error){await showWarnMsg('ما انحفظ الرابط، جرّب مرة تانية');return}
+ }catch(err){await showWarnMsg('ما انحفظ الرابط، جرّب مرة تانية');return}
+ var link=new URL('share.html',location.href).href+'?t='+token;
+ var text='كشف حساب '+p.owner.trim()+':\n'+link;
+ if(navigator.share){try{await navigator.share({text:text});return}catch(err){if(err&&err.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(text);await showWarnMsg('انسخ الرابط، الصقو واتساب للزبون')}
+ catch(err){prompt('انسخ الرابط',link)}
+}
+async function unshareOwner(e,id){
+ e.stopPropagation();
+ var p=load('daftar_projects').find(function(x){return String(x.id)===String(id)});
+ if(!p||!p.owner)return;
+ var tokens={};try{tokens=JSON.parse(localStorage.getItem('daftar_share_tokens')||'{}')}catch(err){}
+ var k=normOwner(p.owner),token=tokens[k];
+ if(!token){await showWarnMsg('ما في رابط لهالزبون');return}
+ if(!await askConfirm())return;
+ try{
+  var client=shareClient();
+  var res=await client.auth.getUser();
+  var user=res&&res.data?res.data.user:null;
+  if(user)await client.from('app_data').delete().eq('user_id',user.id).eq('app','daftar_share').eq('key',token);
+ }catch(err){}
+ delete tokens[k];
+ localStorage.setItem('daftar_share_tokens',JSON.stringify(tokens));
+ await showCheck();
 }
 render();
 </script></body></html>
