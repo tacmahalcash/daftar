@@ -72,7 +72,7 @@ var ADMIN_EMAIL = 'anwar.abrash@gmail.com';
     if(holder.getAttribute('data-built')==='1') return true;
     holder.setAttribute('data-built','1');
     holder.innerHTML='<div class="topBar"><span class="userName"><span id="headerUserName">...</span><span class="userIdBadge" id="headerUserId"></span><button id="adminLinkBtn" class="adminBtn">⋮</button></span>'
-      +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'workers.html\'">الموظفين</div><div onclick="daftarBackupsMenu()">النسخ الاحتياطية</div><div onclick="location.href=\'../hawala/reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html?app=daftar\'">حزمة الاشتراك</div></div>'
+      +'<div id="menuBox" class="menuBox"><div onclick="location.href=\'currencies.html\'">العملات</div><div onclick="location.href=\'tree.html\'">شجرة المصاريف</div><div onclick="location.href=\'workers.html\'">الموظفين</div><div onclick="daftarBackupsMenu()">استعادة النسخة الاحتياطية</div><div onclick="location.href=\'../hawala/reset-password.html\'">تغيير كلمة السر</div><div onclick="location.href=\'admin.html?app=daftar\'">حزمة الاشتراك</div></div>'
       +'<span id="topDate"></span>'
       +'<span class="topBtns"><button id="switchBtn" class="switchBtn" title="الحوالات" style="display:none" onclick="location.href=\'../hawala/index.html\'"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8.5A8.5 8.5 0 0 0 5.6 5.6L4 7"/><path d="M4 3v4h4"/><path d="M4 15.5A8.5 8.5 0 0 0 18.4 18.4L20 17"/><path d="M20 21v-4h-4"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="900" fill="#0F766E" stroke="none">$</text></svg></button>'
       +'<button class="logoutBtn" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2.5 L12 9.5" stroke="#1e293b" stroke-width="2.6"/><path d="M18.2 6.2 A8 8 0 1 1 5.8 6.2" stroke="#dc2626" stroke-width="2.6"/></svg></button></span></div>';
@@ -93,7 +93,7 @@ var ADMIN_EMAIL = 'anwar.abrash@gmail.com';
   else tryBuild(0);
   window.addEventListener('load',function(){tryBuild(0)});
 })();
-// ===== قائمة النسخ الاحتياطية والاسترجاع =====
+// ===== قائمة استعادة النسخة الاحتياطية والاسترجاع =====
 function daftarBackupsMenu(){
   var mbox=document.getElementById('menuBox');
   if(mbox)mbox.style.display='none';
@@ -109,10 +109,10 @@ function daftarBackupsMenu(){
       return '<div data-day="'+day+'" style="padding:14px 16px;border-bottom:1px solid #eee;font-size:18px;font-weight:bold;cursor:pointer;display:flex;justify-content:space-between"><span>نسخة '+day+'</span><span>↩️</span></div>';
     }).join(''):'<div style="padding:20px;font-size:17px;font-weight:bold;color:#475569;text-align:center">ما في نسخ محفوظة بعد</div>';
     d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)">'
-      +'<div style="background:'+HEADER_COLOR+';color:#fff;padding:16px;font-size:20px;font-weight:900;text-align:center">النسخ الاحتياطية</div>'
+      +'<div style="background:'+HEADER_COLOR+';color:#fff;padding:16px;font-size:20px;font-weight:900;text-align:center">استعادة النسخة الاحتياطية</div>'
       +'<div style="padding:10px 16px;font-size:15px;font-weight:700;color:#475569;text-align:center">اضغط عالتاريخ مشان ترجع لنسخة هاليوم</div>'
       +rows
-      +'<button id="backupClose" style="width:100%;padding:14px;border:0;background:#e2e8f0;font-size:18px;font-weight:900;cursor:pointer;font-family:system-ui">إغلاق</button>'
+      +'<button id="backupClose" style="width:100%;padding:14px;border:0;background:#e2e8f0;color:#111;font-size:18px;font-weight:900;cursor:pointer;font-family:system-ui">إغلاق</button>'
       +'</div>';
     document.body.appendChild(d);
     document.getElementById('backupClose').onclick=function(){d.remove()};
@@ -120,8 +120,8 @@ function daftarBackupsMenu(){
     d.querySelectorAll('[data-day]').forEach(function(row){
       row.onclick=function(){
         var day=row.getAttribute('data-day');
+        d.remove();
         var go=function(){
-          d.remove();
           daftarRestoreBackup(day).then(function(ok){
             if(ok){if(window.showWarnMsg)showWarnMsg('عم يسترجع نسخة '+day)}
             else if(window.showWarnMsg)showWarnMsg('ما زبط الاسترجاع، حاول مرة تانية');
