@@ -54,7 +54,7 @@ function tilesHtml(s){
  return '<div class="tiles" style="grid-template-columns:repeat('+cs.length+',1fr)">'+cs.map(function(c){
   var d=s[c],b=d.q-d.m-d.xOut+d.xIn;
   return '<div class="curr"><div class="currName">'+esc(currName(c))+'</div>'
-  +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
+  +'<div class="baqi '+(b>0?'green':b<0?'red':'')+'">الباقي '+(b>0?'لنا':b<0?'له':'خالص')+' '+fmt(Math.abs(b))+'</div>'
   +'<div class="small">'
   +(d.q?'المقبوض: <span class="green">'+fmt(d.q)+'</span><br>':'')
   +(d.m?'المدفوع: <span class="red">'+fmt(d.m)+'</span><br>':'')
@@ -66,7 +66,7 @@ function tilesHtml(s){
 function running(tx){
  var bal={},out={};
  tx.slice().sort(function(a,b){var da=normDate(a.date),db=normDate(b.date);return da<db?-1:da>db?1:a.id-b.id}).forEach(function(t){
-  function bt(c){var v=bal[c]||0;return '<div class="runBal">الرصيد: <b class="'+(v>0?'red':v<0?'green':'')+'">'+fmt(Math.abs(v))+' '+esc(currName(c))+' '+(v>0?'له':v<0?'لنا':'خالص')+'</b></div>'}
+  function bt(c){var v=bal[c]||0;return '<div class="runBal">الرصيد: <b class="'+(v>0?'green':v<0?'red':'')+'">'+fmt(Math.abs(v))+' '+esc(currName(c))+' '+(v>0?'لنا':v<0?'له':'خالص')+'</b></div>'}
   if(t.type==='qabda'){bal[t.currency]=(bal[t.currency]||0)+Number(t.amount||0);out[t.id]=bt(t.currency)}
   else if(t.type==='exchange'){bal[t.currency]=(bal[t.currency]||0)-Number(t.amount||0);bal[t.toCurrency]=(bal[t.toCurrency]||0)+Number(t.toAmount||0);out[t.id]=bt(t.currency)+bt(t.toCurrency)}
   else{bal[t.currency]=(bal[t.currency]||0)-Number(t.amount||0);out[t.id]=bt(t.currency)}
