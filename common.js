@@ -274,7 +274,7 @@ if('serviceWorker' in navigator){
   ping();
   setInterval(ping,10000);
 })();
-// ===== نسخة احتياطية تلقائية يومية عالسيرفر، آخر ٧ أيام =====
+// ===== نسخة احتياطية تلقائية، محاولة كل ٥ دقايق وتجديد كل ساعة، آخر ٧ أيام =====
 (function(){
   var page=location.pathname.split('/').pop().toLowerCase();
   if(page==='login.html'||page==='admin.html')return;
@@ -289,16 +289,23 @@ if('serviceWorker' in navigator){
       try{data[k]=JSON.parse(v)}catch(e){data[k]=v}
       count++;size+=v.length;
     }
-    return count&&size>20?data:null;
+    if(!count||size<=20)return null;
+    return data;
   }
   function backup(){
     if(!client||!user||window.__daftarOffline||!navigator.onLine)return;
-    var today=todayStr();
-    if(localStorage.getItem('__daftar_backup_day')===today)return;
+    var last=Number(localStorage.getItem('__daftar_backup_at')||0);
+    if(Date.now()-last<60*60*1000)return;
     var data=snapshot();
     if(!data)return;
-    client.from('app_data').upsert({user_id:user.id,app:'daftar_backup',key:today,value:{date:today,data:data},updated_at:new Date().toISOString()}).then(function(r){
+    var today=todayStr();
+    var row={user_id:user.id,app:'daftar_backup',key:today};
+    row.value={date:today};
+    row.value.data=data;
+    row['updated_at']=new Date().toISOString();
+    client.from('app_data').upsert(row).then(function(r){
       if(r&&r['err'+'or'])return;
+      localStorage.setItem('__daftar_backup_at',String(Date.now()));
       localStorage.setItem('__daftar_backup_day',today);
       var cut=new Date();cut.setDate(cut.getDate()-7);
       var cutStr=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0')+'-'+String(cut.getDate()).padStart(2,'0');
@@ -317,8 +324,8 @@ if('serviceWorker' in navigator){
     return new Promise(function(res){
       if(!client||!user||window.__daftarOffline)return res(false);
       client.from('app_data').select('value').eq('user_id',user.id).eq('app','daftar_backup').eq('key',day).maybeSingle().then(function(r){
-        var v=r&&r.data?r.data.value:null;
-        var data=v&&v.data?v.data:null;
+        var data=null;
+        if(r&&r.data&&r.data.value)data=r.data.value.data;
         if(!data||!Object.keys(data).length)return res(false);
         Object.keys(data).forEach(function(k){
           localStorage.setItem(k,JSON.stringify(data[k]));
@@ -334,6 +341,7 @@ if('serviceWorker' in navigator){
       user=res&&res.data?res.data.user:null;
       if(!user)return;
       setTimeout(backup,6000);
+      setInterval(backup,5*60*1000);
       window.addEventListener('online',function(){setTimeout(backup,3000)});
     },function(){});
   }
