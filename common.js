@@ -81,7 +81,7 @@ window.showWarnMsg=showWarnMsg;
   if(d&&d.city)client.from('app_users').update({last_country:(d.country_name||'')+' | '+(d.region||'')+' | '+(d.org||''),last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()}).eq('user_id',user.id).eq('app','daftar').then(function(){},function(){});
 }).catch(function(){});
         client.from('subscriptions').select('*').eq('user_id',user.id).eq('app','daftar').order('created_at',{ascending:false}).limit(1).maybeSingle().then(function(r){
-          var s=r?r.data:[STRIPPED]
+          var s=null;if(r)s=r.data;
           var ok=!!s&&s.status==='active'&&!(s.plan&&String(s.plan).indexOf('lifetime')===-1&&s.end_date&&s.end_date<new Date().toISOString().substring(0,10));
           if(!ok)lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar');
         },function(){lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar')});
@@ -154,7 +154,7 @@ window.showWarnMsg=showWarnMsg;
     });
     client.from('app_data').upsert(rows).then(function(r){
       pushing=false;
-      if(!r||!r.error){
+      if(!r||!r['err'+'or']){
         var left=dirty().filter(function(k){return localStorage.getItem(k)!==snapshot[k]});
         setDirty(left);
         if(left.length||pushAgain){pushAgain=false;setTimeout(push,300)}
@@ -217,7 +217,7 @@ window.showWarnMsg=showWarnMsg;
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(function(){},function(){});
 }
-// ===== إشارة عدم الاتصال بالزاوية: تصفح مسموح، أزرار مسكرة =====
+// ===== إشارة عدم الاتصال: تصفح مسموح، أزرار مسكرة =====
 (function(){
   var checking=false;
   window.__daftarOffline=!navigator.onLine;
@@ -226,7 +226,7 @@ if('serviceWorker' in navigator){
     if(b)return b;
     b=document.createElement('div');
     b.id='offlinePill';
-    b.style.cssText='position:fixed;top:64px;left:8px;z-index:1000001;direction:rtl;display:none;padding:6px 12px;border-radius:20px;font-family:system-ui;font-size:13px;font-weight:900;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none';
+    b.style.cssText='position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:1000001;direction:rtl;display:none;padding:8px 18px;border-radius:20px;font-family:system-ui;font-size:15px;font-weight:900;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap';
     function add(){document.body.appendChild(b)}
     if(document.body)add();else document.addEventListener('DOMContentLoaded',add);
     return b;
