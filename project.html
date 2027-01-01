@@ -1,3 +1,6 @@
+وصلت صفحة البروجكت معلم، عملت عليها الرصيد التراكمي. كل عملية بيطلع تحت مبلغها الرصيد بعدها، ولكل عملة لحالها، والتصريف بيطلع رصيد العملتين. وسحب الإشراف بيطلع تحتو باقي الإشراف، لأنو ما بيأثر على باقي صاحب المشروع.
+
+والحساب من كل العمليات من الأول، حتى لو عامل بحث أو فلتر تاريخ، الرصيد بيضل الحقيقي لوقت العملية.
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>المشروع</title>
@@ -34,6 +37,8 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
 .op b{font-size:16px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
 .amt{font-weight:bold;white-space:nowrap;font-size:16px;text-align:left}.plus{color:#15803d}.minus{color:#dc2626}
+.runBal{font-size:13px;font-weight:bold;color:#475569;margin-top:4px;line-height:1.6}
+.runBal b{font-size:14px}
 .empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
 .acts{display:inline-flex;gap:6px;margin-top:6px}
 .acts button{width:38px;height:34px;padding:0;font-size:16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer}
@@ -98,6 +103,38 @@ function matchTx(t){
   t.advance?'على الحساب':''].join(' ');
  return hay.indexOf(q)!==-1;
 }
+function balTxt(v,c){
+ var cls=v>0?'red':v<0?'green':'';
+ var word=v>0?'له':v<0?'لنا':'خالص';
+ return '<b class="'+cls+'">'+fmt(Math.abs(v))+' '+currName(c)+' '+word+'</b>';
+}
+function runningBalances(tx,sup){
+ var bal={},qCum={},supOutCum={},out={};
+ var sorted=tx.filter(function(t){return t.type!=='personPayment'}).slice().sort(function(a,b){
+  var da=normDate(a.date),db=normDate(b.date);
+  return da<db?-1:da>db?1:a.id-b.id;
+ });
+ sorted.forEach(function(t){
+  if(t.type==='qabda'){
+   bal[t.currency]=(bal[t.currency]||0)+Number(t.amount);
+   qCum[t.currency]=(qCum[t.currency]||0)+Number(t.amount);
+   out[t.id]='<div class="runBal">الرصيد: '+balTxt(bal[t.currency],t.currency)+'</div>';
+  }else if(t.type==='sup'){
+   supOutCum[t.currency]=(supOutCum[t.currency]||0)+Number(t.amount);
+   var supBaqi=(qCum[t.currency]||0)*sup/100-supOutCum[t.currency];
+   out[t.id]='<div class="runBal">باقي الإشراف: <b class="teal">'+fmt(supBaqi)+' '+currName(t.currency)+'</b></div>';
+  }else if(t.type==='exchange'){
+   bal[t.currency]=(bal[t.currency]||0)-Number(t.amount);
+   bal[t.toCurrency]=(bal[t.toCurrency]||0)+Number(t.toAmount);
+   out[t.id]='<div class="runBal">الرصيد: '+balTxt(bal[t.currency],t.currency)
+   +'<br>الرصيد: '+balTxt(bal[t.toCurrency],t.toCurrency)+'</div>';
+  }else{
+   bal[t.currency]=(bal[t.currency]||0)-Number(t.amount);
+   out[t.id]='<div class="runBal">الرصيد: '+balTxt(bal[t.currency],t.currency)+'</div>';
+  }
+ });
+ return out;
+}
 function render(){
  var tx=load('daftar_tx').filter(function(t){return String(t.projectId)===String(pid)});
  if(!filtersInit){
@@ -110,6 +147,7 @@ function render(){
  }
  var shownAll=tx.filter(matchTx);
  var sup=proj?Number(proj.sup)||0:0;
+ var runBal=runningBalances(tx,sup);
  var cs=(proj&&proj.currencies&&proj.currencies.length)?proj.currencies.slice():[];
  shownAll.forEach(function(t){
   if(cs.indexOf(t.currency)===-1)cs.push(t.currency);
@@ -172,8 +210,9 @@ function render(){
   +'<small>'+[who,d,t.method||''].filter(Boolean).join(' | ')+'</small>'
   +'<div class="acts"><button title="تعديل" onclick="openEditTx('+t.id+',render)">✏️</button>'
   +'<button title="حذف" onclick="delTxAsk('+t.id+',render)">🗑️</button></div></div>'
-  +amtHtml+'</div>';
+  +'<div>'+amtHtml+(runBal[t.id]||'')+'</div></div>';
  }).join('')||'<div class="empty">'+(filtering?'ما في عمليات مطابقة':'لسا ما في عمليات')+'</div>';
 }
 render();
 </script></body></html>
+جربها وقلي إذا الرصيد طالع بمحلو، وبعدها ابعتلي صفحة البيرسون.
