@@ -1,3 +1,6 @@
+وصلت معلم، الزرين تحت التقارير صاروا حد بعض بنفس السطر، وضفت زر بحث فوق بيبحث باسم المشروع أو صاحب العقار وانت عم تكتب.
+
+هي صفحة المشاريع كاملة:
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>المشاريع</title>
@@ -24,6 +27,8 @@ button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;b
 .sup{text-align:center;font-weight:bold;margin-top:8px;color:#0f766e}
 .supBtn{width:100%;margin-top:8px;padding:8px;font-size:14px}
 .reportBtn{width:100%;margin-top:8px;padding:10px;font-size:15px}
+.shareRow{display:flex;gap:8px;margin-top:8px}
+.shareRow button{flex:1;padding:10px 4px;font-size:14px}
 .empty{text-align:center;color:#64748b;padding:18px}
 #bab,#supBab{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:60000;padding:16px}
 #bab.show,#supBab.show{display:flex}.babBox{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:360px}
@@ -47,7 +52,8 @@ button{padding:11px;font-size:16px;font-weight:bold;border:0;border-radius:8px;b
 </style></head><body>
 <div id="header"></div><div class="wrap">
 <h1>المشاريع</h1>
-<button style="width:100%;margin-bottom:12px" onclick="openBab()">+ إضافة مشروع</button>
+<button style="width:100%;margin-bottom:10px" onclick="openBab()">+ إضافة مشروع</button>
+<input id="searchBox" placeholder="🔍 ابحث باسم المشروع أو صاحب العقار" oninput="render()" style="margin-bottom:12px">
 <div id="list"></div></div>
 <div id="bab"><div class="babBox"><b id="babTitle">مشروع جديد</b>
 <label>اسم المشروع</label><input id="pName" placeholder="مثال: بيت أبو أحمد">
@@ -122,12 +128,8 @@ async function shareReportPdf(){
  var area=document.getElementById('reportBox');
  var clone=area.cloneNode(true);
  clone.querySelectorAll('.noPdf').forEach(function(e){e.remove()});
- clone.style.position='absolute';
- clone.style.top='0';
- clone.style.right='-10000px';
- clone.style.width='800px';
- clone.style.maxWidth='800px';
- clone.style.margin='0';
+ clone.style.position='absolute';clone.style.top='0';clone.style.right='-10000px';
+ clone.style.width='800px';clone.style.maxWidth='800px';clone.style.margin='0';
  document.body.appendChild(clone);
  try{
   var blob=await html2pdf().set({
@@ -201,9 +203,12 @@ function debtSumsFor(pid,tx){
  });
  return sums;
 }
+function normTxt(s){return String(s||'').trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ')}
 function render(){
  var a=load('daftar_projects'),tx=load('daftar_tx'),box=document.getElementById('list');
- if(!a.length){box.innerHTML='<div class="card empty">لا يوجد مشاريع</div>';return}
+ var q=normTxt(document.getElementById('searchBox').value);
+ if(q)a=a.filter(function(p){return normTxt(p.name).indexOf(q)>-1||normTxt(p.owner).indexOf(q)>-1});
+ if(!a.length){box.innerHTML='<div class="card empty">'+(q?'ما في مشروع بيطابق البحث':'لا يوجد مشاريع')+'</div>';return}
  box.innerHTML=a.map(function(p){
   var sup=Number(p.sup)||0;
   var cs=p.currencies&&p.currencies.length?p.currencies.slice():getMyCurrencies().map(function(c){return c.code});
@@ -215,7 +220,7 @@ function render(){
   var sums=debtSumsFor(p.id,tx);
   var debtTxt=Object.keys(sums).map(function(c){return currName(c)+' '+fmt(sums[c])});
   var tiles=cs.map(function(c){
-    var q=0,m=0,supOut=0,xOut=0,xIn=0;
+    var qq=0,m=0,supOut=0,xOut=0,xIn=0;
     tx.forEach(function(t){
       if(String(t.projectId)!==String(p.id))return;
       if(t.type==='exchange'){
@@ -224,16 +229,16 @@ function render(){
         return;
       }
       if(t.currency!==c)return;
-      if(t.type==='qabda')q+=Number(t.amount);
+      if(t.type==='qabda')qq+=Number(t.amount);
       else if(t.type==='sup')supOut+=Number(t.amount);
       else if(t.type==='masrouf')m+=Number(t.amount);
     });
-    q=r2(q);m=r2(m);supOut=r2(supOut);xOut=r2(xOut);xIn=r2(xIn);
-    if(!q&&!m&&!xOut&&!xIn&&!supOut)return '';
-    var b=r2(q-m-xOut+xIn),supTotal=r2(q*sup/100),supBaqi=r2(supTotal-supOut);
+    qq=r2(qq);m=r2(m);supOut=r2(supOut);xOut=r2(xOut);xIn=r2(xIn);
+    if(!qq&&!m&&!xOut&&!xIn&&!supOut)return '';
+    var b=r2(qq-m-xOut+xIn),supTotal=r2(qq*sup/100),supBaqi=r2(supTotal-supOut);
     return '<div class="curr"><div class="currName">'+currName(c)+'</div>'
     +'<div class="baqi '+(b>0?'red':b<0?'green':'')+'">الباقي '+(b>0?'له':b<0?'لنا':'خالص')+' '+fmt(Math.abs(b))+'</div>'
-    +'<div class="small">قبضت: <span class="green">'+fmt(q)+'</span><br>مصروف: <span class="red">'+fmt(m)+'</span>'
+    +'<div class="small">قبضت: <span class="green">'+fmt(qq)+'</span><br>مصروف: <span class="red">'+fmt(m)+'</span>'
     +(xOut?'<br>صرفت تصريف: <span class="red">'+fmt(xOut)+'</span>':'')
     +(xIn?'<br>إجاني تصريف: <span class="green">'+fmt(xIn)+'</span>':'')
     +(sup?'<br>إشراف '+fmt(sup)+'%: <span class="teal">'+fmt(supTotal)+'</span>'
@@ -252,11 +257,13 @@ function render(){
   +'<div class="sup">نسبة الإشراف: '+(sup?fmt(sup)+'%':'غير محددة')+'</div>'
   +'<div class="debts">الديون: '+(debtTxt.length?debtTxt.join(' + '):'0')+'</div>'
   +'<button class="reportBtn" onclick="showReport(event,'+p.id+')">📊 التقارير</button>'
-  +'<button class="reportBtn" style="background:#2563eb" onclick="shareOwner(event,'+p.id+')">🔗 رابط كشف صاحب المشروع</button>'
-  +'<button class="reportBtn" style="background:#e2e8f0;color:#dc2626" onclick="unshareOwner(event,'+p.id+')">إلغاء رابط الكشف</button></div>';
+  +'<div class="shareRow">'
+  +'<button style="background:#2563eb" onclick="shareOwner(event,'+p.id+')">🔗 رابط الكشف</button>'
+  +'<button style="background:#e2e8f0;color:#dc2626" onclick="unshareOwner(event,'+p.id+')">إلغاء الرابط</button>'
+  +'</div></div>';
  }).join('');
 }
-function normOwner(s){return String(s||'').trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ')}
+function normOwner(s){return normTxt(s)}
 function shareClient(){return window.supabase.createClient('https://epiyxiedashqzpltaklc.supabase.co','sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ')}
 async function shareOwner(e,id){
  e.stopPropagation();
@@ -305,3 +312,4 @@ async function unshareOwner(e,id){
 }
 render();
 </script></body></html>
+حطها وجرّب البحث والزرين، صاروا حد بعض؟
