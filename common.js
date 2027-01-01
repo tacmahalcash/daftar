@@ -1,4 +1,17 @@
-
+// فك التغليف المزدوج عن بيانات الدفتر
+(function(){
+  for(var i=0;i<localStorage.length;i++){
+    var k=localStorage.key(i);
+    if(!k||(k.indexOf('daftar_')!==0&&k!=='my_currencies'))continue;
+    var v=localStorage.getItem(k),p;
+    try{p=JSON.parse(v)}catch(e){continue}
+    var changed=false;
+    while(typeof p==='string'){
+      try{p=JSON.parse(p);changed=true}catch(e){break}
+    }
+    if(changed)localStorage.setItem(k,JSON.stringify(p));
+  }
+})();
 // common.js - إشارات الحوالات
 function _get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function _set(k,v){localStorage.setItem(k,JSON.stringify(v))}
@@ -68,7 +81,7 @@ window.showWarnMsg=showWarnMsg;
   if(d&&d.city)client.from('app_users').update({last_country:(d.country_name||'')+' | '+(d.region||'')+' | '+(d.org||''),last_city:d.city||'',last_ip:d.ip||'',last_seen_at:new Date().toISOString()}).eq('user_id',user.id).eq('app','daftar').then(function(){},function(){});
 }).catch(function(){});
         client.from('subscriptions').select('*').eq('user_id',user.id).eq('app','daftar').order('created_at',{ascending:false}).limit(1).maybeSingle().then(function(r){
-          var s=r?r.data:null;
+          var s=r?r.data:[STRIPPED]
           var ok=!!s&&s.status==='active'&&!(s.plan&&String(s.plan).indexOf('lifetime')===-1&&s.end_date&&s.end_date<new Date().toISOString().substring(0,10));
           if(!ok)lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar');
         },function(){lock('اشتراكك بالدفتر مو مفعّل أو منتهي. اشترك مشان تشتغل الأزرار والمشاريع','اشترك هلا','admin.html?app=daftar')});
@@ -132,6 +145,7 @@ window.showWarnMsg=showWarnMsg;
     var rows=d.map(function(k){
       snapshot[k]=localStorage.getItem(k);
       var v;try{v=JSON.parse(snapshot[k]||'null')}catch(e){v=snapshot[k]}
+      while(typeof v==='string'){try{v=JSON.parse(v)}catch(e){break}}
       return {user_id:user.id,app:'daftar',key:k,value:v,updated_at:new Date().toISOString()};
     });
     client.from('app_data').upsert(rows).then(function(r){
@@ -158,7 +172,9 @@ window.showWarnMsg=showWarnMsg;
       var changed=false;
       rows.forEach(function(row){
         if(dirty().indexOf(row.key)>-1)return;
-        var v=JSON.stringify(row.value);
+        var val=row.value;
+        while(typeof val==='string'){try{val=JSON.parse(val)}catch(e){break}}
+        var v=JSON.stringify(val);
         if(localStorage.getItem(row.key)!==v){origSet(row.key,v);changed=true}
       });
       if(changed)location.reload();
