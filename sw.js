@@ -1,4 +1,4 @@
-const CACHE = 'daftar-v2';
+const CACHE = 'daftar-v3';
 const FILES = [
   './',
   './index.html',
@@ -14,7 +14,9 @@ const FILES = [
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE).then(c =>
-      Promise.allSettled(FILES.map(f => c.add(f)))
+      Promise.allSettled(FILES.map(f =>
+        fetch(f, {cache: 'no-store'}).then(r => { if (r.ok) return c.put(f, r); })
+      ))
     )
   );
   self.skipWaiting();
@@ -32,13 +34,22 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  const fresh = url.origin === location.origin &&
+    (e.request.mode === 'navigate' || /\.(html|js|json)$/.test(url.pathname));
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, fresh ? {cache: 'no-store'} : undefined)
       .then(r => {
-        const copy = r.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
+        if (r.ok && url.origin === location.origin) {
+          const copy = r.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy));
+        }
         return r;
       })
-      .catch(() => caches.match(e.request))
+      .catch(() =>
+        caches.match(e.request).then(hit =>
+          hit || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())
+        )
+      )
   );
 });
