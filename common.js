@@ -226,7 +226,7 @@ if('serviceWorker' in navigator){
     if(b)return b;
     b=document.createElement('div');
     b.id='offlinePill';
-    b.style.cssText='position:fixed;top:8px;left:8px;z-index:1000001;direction:rtl;display:none;padding:6px 12px;border-radius:20px;font-family:system-ui;font-size:13px;font-weight:900;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none';
+    b.style.cssText='position:fixed;top:64px;left:8px;z-index:1000001;direction:rtl;display:none;padding:6px 12px;border-radius:20px;font-family:system-ui;font-size:13px;font-weight:900;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none';
     function add(){document.body.appendChild(b)}
     if(document.body)add();else document.addEventListener('DOMContentLoaded',add);
     return b;
