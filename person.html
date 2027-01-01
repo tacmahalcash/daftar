@@ -33,6 +33,8 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
 .op b{font-size:16px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
 .amt{font-weight:bold;white-space:nowrap;font-size:15px;text-align:left}
+.runBal{font-size:13px;font-weight:bold;color:#475569;margin-top:4px}
+.runBal b{font-size:14px}
 .empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
 .acts{display:inline-flex;gap:6px;margin-top:6px}
 .acts button{width:38px;height:34px;padding:0;font-size:16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer}
@@ -176,6 +178,21 @@ function totals(tx){
   return {curr:c,total:total,paid:paid,adv:adv,debt:r2(total-paid)};
  }).filter(function(g){return g.total||g.paid});
 }
+function runningBalances(tx){
+ var bal={},out={};
+ var sorted=tx.slice().sort(function(a,b){
+  var da=normDate(a.date),db=normDate(b.date);
+  return da<db?-1:da>db?1:a.id-b.id;
+ });
+ sorted.forEach(function(t){
+  var delta=t.type==='masrouf' ? Number(t.amount)-paidOf(t) : -Number(t.amount);
+  bal[t.currency]=r2((bal[t.currency]||0)+delta);
+  var v=bal[t.currency];
+  out[t.id]='<div class="runBal">الرصيد: <b class="'+(v>0?'red':v<0?'green':'')+'">'
+   +(v===0?'خالص':fmt(Math.abs(v))+' '+currName(t.currency)+' '+(v>0?'له':'لنا'))+'</b></div>';
+ });
+ return out;
+}
 function byProject(tx,projects){
  var groups={},order=[];
  tx.forEach(function(t){
@@ -264,6 +281,7 @@ function acts(t){
 }
 function render(){
  var tx=myTx();
+ var runBal=runningBalances(tx);
  if(!filtersInit){
   filtersInit=true;
   var dates=tx.map(function(t){return normDate(t.date)}).filter(Boolean).sort();
@@ -305,16 +323,16 @@ function render(){
   if(t.type==='personPayment'){
    return '<div class="op"><div><b>💵 دفعة من الدين</b>'
    +'<small>'+[(pn?'📌 '+pn:'بدون مشروع'),normDate(t.date)].filter(Boolean).join(' | ')+'</small>'+acts(t)+'</div>'
-   +'<div class="amt green">دفعت '+fmt(t.amount)+' '+currName(t.currency)+'</div></div>';
+   +'<div><div class="amt green">دفعت '+fmt(t.amount)+' '+currName(t.currency)+'</div>'+(runBal[t.id]||'')+'</div></div>';
   }
   var rest=r2(Number(t.amount)-paidOf(t));
   return '<div class="op"><div><b>🧾 '+(t.cat||'مصروف')+(t.sub?' - '+t.sub:'')+(t.advance?' (على الحساب)':'')+'</b>'
   +(t.note?'<small>'+t.note+'</small>':'')
   +'<small>'+[(pn?'📌 '+pn:'بدون مشروع'),normDate(t.date)].filter(Boolean).join(' | ')+'</small>'+acts(t)+'</div>'
-  +'<div class="amt">'+(t.advance?'سحبة ':'المبلغ ')+fmt(t.amount)+' '+currName(t.currency)
+  +'<div><div class="amt">'+(t.advance?'سحبة ':'المبلغ ')+fmt(t.amount)+' '+currName(t.currency)
   +(t.advance?'':'<br><span class="green">دفعت '+fmt(paidOf(t))+'</span>'
   +(rest>0?'<br><span class="red">الباقي له '+fmt(rest)+'</span>':'<br><span class="green">خالص</span>'))
-  +'</div></div>';
+  +'</div>'+(runBal[t.id]||'')+'</div></div>';
  }).join('')||'<div class="empty">'+(filtering?'ما في عمليات مطابقة':'لسا ما في عمليات')+'</div>';
 }
 render();
