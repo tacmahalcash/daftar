@@ -20,7 +20,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 #summary{display:grid;gap:10px;margin:10px 0;width:100%}
 .curr{background:#fff;border:2px solid #0f766e;border-radius:10px;padding:12px;text-align:center;min-width:0}
 .currName{font-weight:bold;font-size:16px}.baqi{font-weight:bold;font-size:20px;margin:4px 0}
-.green{color:#15803d}.red{color:#dc2626}
+.green{color:#15803d}.red{color:#dc2626}.teal{color:#0f766e}
 .small{font-size:13px;color:#475569;font-weight:bold;line-height:1.7}
 .payBtn{padding:13px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#0f766e;color:#fff;cursor:pointer;font-family:system-ui;width:100%}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
@@ -33,7 +33,7 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:0;white-space:nowrap}
 .op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
 .op b{font-size:16px}.op small{color:#64748b;display:block;margin-top:3px;font-weight:bold}
 .amt{font-weight:bold;white-space:nowrap;font-size:15px;text-align:left}
-.runBal{font-size:13px;font-weight:bold;color:#475569;margin-top:4px}
+.runBal{font-size:13px;font-weight:bold;color:#475569;margin-top:4px;line-height:1.6}
 .runBal b{font-size:14px}
 .empty{text-align:center;color:#64748b;padding:14px;font-weight:bold}
 .acts{display:inline-flex;gap:6px;margin-top:6px}
@@ -179,7 +179,7 @@ function totals(tx){
  }).filter(function(g){return g.total||g.paid});
 }
 function runningBalances(tx){
- var bal={},out={};
+ var bal={},advCum={},out={};
  var sorted=tx.slice().sort(function(a,b){
   var da=normDate(a.date),db=normDate(b.date);
   return da<db?-1:da>db?1:a.id-b.id;
@@ -188,7 +188,12 @@ function runningBalances(tx){
   var delta=t.type==='masrouf' ? Number(t.amount)-paidOf(t) : -Number(t.amount);
   bal[t.currency]=r2((bal[t.currency]||0)+delta);
   var v=bal[t.currency];
-  out[t.id]='<div class="runBal">الرصيد: <b class="'+(v>0?'red':v<0?'green':'')+'">'
+  var advLine='';
+  if(t.type==='masrouf'&&t.advance){
+   advCum[t.currency]=r2((advCum[t.currency]||0)+Number(t.amount));
+   advLine='مجموع السحبات: <b class="teal">'+fmt(advCum[t.currency])+' '+currName(t.currency)+'</b><br>';
+  }
+  out[t.id]='<div class="runBal">'+advLine+'الرصيد: <b class="'+(v>0?'red':v<0?'green':'')+'">'
    +(v===0?'خالص':fmt(Math.abs(v))+' '+currName(t.currency)+' '+(v>0?'له':'لنا'))+'</b></div>';
  });
  return out;
