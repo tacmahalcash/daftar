@@ -31,7 +31,7 @@ function fmtAmount(n){return Number(n||0).toLocaleString('en-US',{minimumFractio
 function sbNormCurr(c){if(!Array.isArray(c))return null;var o=[];c.forEach(function(x){if(typeof x==='string'){if(x)o.push({name:x,code:x})}else if(x&&(x.code||x.symbol||x.id)){var cd=x.code||x.symbol||x.id;o.push({name:x.name||x.label||cd,code:cd})}});return o.length?o:null}
 function getMyCurrencies(){return sbNormCurr(_get('my_currencies',null))||[{name:'دولار أمريكي',code:'USD'},{name:'ليرة سورية',code:'SYP'},{name:'ليرة تركية',code:'TRY'}]}
 function fillCurrencySelect(sel){if(!sel)return;var old=sel.value;sel.innerHTML=getMyCurrencies().map(function(c){return '<option value="'+c.code+'">'+c.name+' - '+c.code+'</option>'}).join('');if(old)sel.value=old}
-(function(){var st=document.createElement('style');st.textContent='.commonOverlay{position:fixed;inset:0;background:transparent!important;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:50000}.commonOverlay.show{display:flex}.commonBox{background:transparent!important;box-shadow:none!important;width:180px;height:180px;display:flex;align-items:center;justify-content:center;flex-direction:column;transform:scale(.5);opacity:0;transition:all .25s ease}.commonOverlay.show .commonBox{transform:scale(1);opacity:1}.commonCircle{stroke-width:6;fill:none;stroke-dasharray:290;stroke-dashoffset:290;stroke-linecap:round}.commonLine,.commonLine2{stroke-width:10;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80}.commonOverlay.show .commonCircle{animation:commonDrawCircle .6s ease forwards}.commonOverlay.show .commonLine{animation:commonDrawCheck .4s .5s ease forwards}.commonOverlay.show .commonLine2{animation:commonDrawCheck .4s .75s ease forwards}@keyframes commonDrawCircle{to{stroke-dashoffset:0}}@keyframes commonDrawCheck{to{stroke-dashoffset:0}}#commonConfirmBtns{display:none;gap:14px}#commonConfirmBtns button{width:64px;height:64px;border-radius:50%;font-size:28px;padding:0;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer}#commonConfirmYes{background:#16a34a!important;color:#fff!important}#commonConfirmNo{background:#e2e8f0!important;color:#333!important}';document.head.appendChild(st);
+(function(){var st=document.createElement('style');st.textContent='.commonOverlay{position:fixed;inset:0;background:transparent!important;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:50000}.commonOverlay.show{display:flex}.commonBox{background:transparent!important;box-shadow:none!important;width:180px;height:180px;display:flex;align-items:center;justify-content:center;flex-direction:column;transform:scale(.5);opacity:0;transition:all .25s ease}.commonOverlay.show .commonBox{transform:scale(1);opacity:1}.commonCircle{stroke-width:6;fill:none;stroke-dasharray:290;stroke-dashoffset:290;stroke-linecap:round}.commonLine,.commonLine2{stroke-width:10;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80}.commonOverlay.show .commonCircle{animation:commonDrawCircle .6s ease forwards}.commonOverlay.show .commonLine{animation:commonDrawCheck .4s .5s ease forwards}.commonOverlay.show .commonLine2{animation:commonDrawCheck .4s .75s ease forwards}@keyframes commonDrawCircle{to{stroke-dashoffset:0}}@keyframes commonDrawCheck{to{stroke-dashoffset:0}}#commonConfirmBtns{display:none;gap:14px}#commonConfirmBtns button{width:64px;height:64px;border-radius:50%;font-size:28px;padding:0;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer}#commonConfirmYes{background:#16a34a!important;color:#fff!important}#commonConfirmNo{background:#e2e8f0!important;color:#333!important}body.daftarOffline button{opacity:.45!important;pointer-events:none!important}body.daftarOffline button.iconWrap,body.daftarOffline #footer button,body.daftarOffline .clearSearch{opacity:1!important;pointer-events:auto!important}';document.head.appendChild(st);
 function addOverlay(){if(!document.getElementById('commonOverlay'))document.body.insertAdjacentHTML('beforeend','<div id="commonOverlay" class="commonOverlay"><div class="commonBox" id="commonBoxContent"></div><div id="commonConfirmBtns"><button id="commonConfirmYes">✓</button><button id="commonConfirmNo">✕</button></div></div>')}
 if(document.body)addOverlay();else document.addEventListener('DOMContentLoaded',addOverlay);
 })();
@@ -109,6 +109,10 @@ window.showWarnMsg=showWarnMsg;
   function setDirty(a){localStorage.setItem('__daftar_dirty',JSON.stringify(a))}
   var origSet=localStorage.setItem.bind(localStorage);
   localStorage.setItem=function(k,v){
+    if(isSyncKey(k)&&window.__daftarOffline){
+      if(window.showWarnMsg)window.showWarnMsg('غير متصل بالنت، ما انحفظ شي');
+      throw new Error('offline');
+    }
     origSet(k,v);
     if(isSyncKey(k)){
       var d=dirty();if(d.indexOf(k)===-1){d.push(k);setDirty(d)}
@@ -213,44 +217,60 @@ window.showWarnMsg=showWarnMsg;
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(function(){},function(){});
 }
-// ===== قفل عدم الاتصال: بلا نت ما في تسجيل =====
+// ===== إشارة عدم الاتصال بالزاوية: تصفح مسموح، أزرار مسكرة =====
 (function(){
-  var wasOffline=false,checking=false;
-  function showLock(){
-    wasOffline=true;
-    function show(){
-      if(document.getElementById('offlineLock'))return;
-      var d=document.createElement('div');
-      d.id='offlineLock';
-      d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.88);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl';
-      d.innerHTML='<div style="background:#fff;border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center"><div style="font-size:64px">📵</div><div style="font-size:23px;font-weight:900;margin:8px 0;color:#dc2626">غير متصل بالنت</div><div style="font-size:17px;font-weight:700;color:#475569;line-height:1.6">التسجيل موقوف مشان ما تتخربط المزامنة.<br>بس يرجع النت بيفتح لحالو.</div><button onclick="location.reload()" style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#dc2626;color:#fff;font-size:19px;font-weight:900;font-family:system-ui">حاول مرة تانية</button></div>';
-      document.body.appendChild(d);
-    }
-    if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
+  var checking=false;
+  window.__daftarOffline=!navigator.onLine;
+  function pill(){
+    var b=document.getElementById('offlinePill');
+    if(b)return b;
+    b=document.createElement('div');
+    b.id='offlinePill';
+    b.style.cssText='position:fixed;top:8px;left:8px;z-index:1000001;direction:rtl;display:none;padding:6px 12px;border-radius:20px;font-family:system-ui;font-size:13px;font-weight:900;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none';
+    function add(){document.body.appendChild(b)}
+    if(document.body)add();else document.addEventListener('DOMContentLoaded',add);
+    return b;
   }
-  function backOnline(){
-    if(wasOffline){wasOffline=false;location.reload()}
+  function setOffline(off){
+    var was=window.__daftarOffline;
+    window.__daftarOffline=off;
+    function apply(){
+      if(document.body)document.body.classList.toggle('daftarOffline',off);
+    }
+    if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply);
+    var b=pill();
+    if(off){
+      b.style.background='#dc2626';
+      b.textContent='📵 غير متصل بالنت';
+      b.style.display='block';
+    }else if(was){
+      b.style.background='#16a34a';
+      b.textContent='✅ رجع الاتصال';
+      b.style.display='block';
+      setTimeout(function(){if(!window.__daftarOffline)b.style.display='none'},2500);
+    }
   }
   function ping(){
     if(checking)return;
-    if(!navigator.onLine){showLock();return}
+    if(!navigator.onLine){setOffline(true);return}
     checking=true;
     var ctrl=('AbortController' in window)?new AbortController():null;
     var timer=ctrl?setTimeout(function(){ctrl.abort()},4000):null;
-    fetch('https://epiyxiedashqzpltaklc.supabase.co/auth/v1/health',{
+    fetch('https://epiyxiedashqzpltaklc.supabase.co/rest/v1/',{
       headers:{apikey:'sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ'},
       cache:'no-store',
       signal:ctrl?ctrl.signal:undefined
-    }).then(function(r){
+    }).then(function(){
       checking=false;if(timer)clearTimeout(timer);
-      if(r.ok)backOnline();else showLock();
+      setOffline(false);
     },function(){
       checking=false;if(timer)clearTimeout(timer);
-      showLock();
+      setOffline(true);
     });
   }
-  window.addEventListener('offline',showLock);
+  window.addEventListener('offline',function(){setOffline(true)});
   window.addEventListener('online',ping);
-  if(!navigator.onLine)showLock();
+  if(window.__daftarOffline)setOffline(true);
+  ping();
   setInterval(ping,10000);
 })();
