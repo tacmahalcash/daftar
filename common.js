@@ -1,3 +1,12 @@
+فحصتو معلم، وطلع كلامك مزبوط وكلامي كمان بمحلو بنفس الوقت: المزامنة موجودة وبتشمل كل مفاتيح `daftar_` والعملات، بس الحفظ بيصير محلياً أولاً وبعد 800 ميلي ثانية بيروح لسوبابيس، وإذا ما في نت بيضل معلّق بقائمة `__daftar_dirty` ليرجع النت. هاد هو اللي ما بدك ياه.
+
+وفي شغلة تانية لقيتها بآخر الملف: إذا ما في نت، قفل الاشتراك بينشال لحالو، يعني الأوفلاين كان مقصود يشتغل.
+
+عملت التعديل هيك:
+- بس يقطع النت بيطلع قفل على كل الصفحة: "غير متصل بالنت، التسجيل موقوف"، وما بتقدر تكبس شي
+- الفحص مو بس واي فاي، بيجرب يوصل لسوبابيس فعلياً كل 10 ثواني
+- بس يرجع النت، الصفحة بتعمل تحديث لحالها وبتكمل من سوبابيس نضيفة
+- شلت سطر شيل قفل الاشتراك بالأوفلاين، لأنو ما عاد إلو لزوم
 // common.js - إشارات الحوالات
 function _get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function _set(k,v){localStorage.setItem(k,JSON.stringify(v))}
@@ -196,9 +205,45 @@ window.showWarnMsg=showWarnMsg;
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(function(){},function(){});
 }
-setInterval(function(){
-  if(!navigator.onLine){
-    var l=document.getElementById('daftarLock');
-    if(l)l.remove();
+// ===== قفل عدم الاتصال: بلا نت ما في تسجيل =====
+(function(){
+  var wasOffline=false,checking=false;
+  function showLock(){
+    wasOffline=true;
+    function show(){
+      if(document.getElementById('offlineLock'))return;
+      var d=document.createElement('div');
+      d.id='offlineLock';
+      d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.88);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl';
+      d.innerHTML='<div style="background:#fff;border-radius:18px;padding:26px 22px;max-width:420px;width:100%;text-align:center"><div style="font-size:64px">📵</div><div style="font-size:23px;font-weight:900;margin:8px 0;color:#dc2626">غير متصل بالنت</div><div style="font-size:17px;font-weight:700;color:#475569;line-height:1.6">التسجيل موقوف مشان ما تتخربط المزامنة.<br>بس يرجع النت بيفتح لحالو.</div><button onclick="location.reload()" style="width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#dc2626;color:#fff;font-size:19px;font-weight:900;font-family:system-ui">حاول مرة تانية</button></div>';
+      document.body.appendChild(d);
+    }
+    if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
   }
-},500);
+  function backOnline(){
+    if(wasOffline){wasOffline=false;location.reload()}
+  }
+  function ping(){
+    if(checking)return;
+    if(!navigator.onLine){showLock();return}
+    checking=true;
+    var ctrl=('AbortController' in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort()},4000):null;
+    fetch('https://epiyxiedashqzpltaklc.supabase.co/auth/v1/health',{
+      headers:{apikey:'sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ'},
+      cache:'no-store',
+      signal:ctrl?ctrl.signal:undefined
+    }).then(function(r){
+      checking=false;if(timer)clearTimeout(timer);
+      if(r.ok)backOnline();else showLock();
+    },function(){
+      checking=false;if(timer)clearTimeout(timer);
+      showLock();
+    });
+  }
+  window.addEventListener('offline',showLock);
+  window.addEventListener('online',ping);
+  if(!navigator.onLine)showLock();
+  setInterval(ping,10000);
+})();
+جربها: افتح الدفتر واقطع النت، لازم يقفل بوجهك، وبس ترجعو يعمل تحديث ويفتح.
