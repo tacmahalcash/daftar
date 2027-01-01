@@ -91,7 +91,7 @@ function render(d){
  CURR=Array.isArray(d.currencies)?d.currencies:[];
  ownerName.textContent=d.owner||'';
  var projects=d.projects||[],tx=d.tx||[];
- var html='<div class="card"><h2>المجموع الكلي لكل المشاريع</h2>'+tilesHtml(sums(tx))+'</div>';
+ var html=projects.length>1?'<div class="card"><h2>المجموع الكلي لكل المشاريع</h2>'+tilesHtml(sums(tx))+'</div>':'';
  html+=projects.map(function(p,i){
   var ptx=tx.filter(function(t){return String(t.projectId)===String(p.id)});
   return '<div class="card"><div class="projHead" onclick="document.getElementById(\'ops'+i+'\').classList.toggle(\'show\')">'
