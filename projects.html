@@ -176,7 +176,11 @@ function showReport(e,id){
   return '<div class="repSub"><span>مجموع المصاريف</span><span>'+fmt(r2(grand[cur]))+' '+currName(cur)+'</span></div>';
  }).join('');
  reportTitle.textContent='📊 تقرير '+(proj?proj.name:'المشروع');
- reportBody.innerHTML=html?('<div class="repCat"><div class="repCatTitle">المجموع الكلي</div>'+totals+'</div>'+html):'<div class="empty">لسا ما في مصاريف بهالمشروع</div>';
+ var subName=localStorage.getItem('currentUser')||'';
+ var repHead='<div style="text-align:center;margin-bottom:10px"><div style="color:#0f766e;font-weight:900;font-size:16px">برنامج النجاح للمحاسبة والحوالات المالية</div>'
+  +(subName?'<div style="font-weight:bold">من: '+subName+'</div>':'')
+  +(proj&&proj.owner?'<div style="font-weight:bold">حساب السيد: '+proj.owner+'</div>':'')+'</div>';
+ reportBody.innerHTML=repHead+(html?('<div class="repCat"><div class="repCatTitle">المجموع الكلي</div>'+totals+'</div>'+html):'<div class="empty">لسا ما في مصاريف بهالمشروع</div>');
  document.getElementById('reportOverlay').classList.add('show');
  document.getElementById('reportOverlay').scrollTop=0;
 }
@@ -280,10 +284,12 @@ async function shareOwner(e,id){
   var res=await client.auth.getUser();
   var user=res&&res.data?res.data.user:null;
   if(!user){await showWarnMsg('سجل دخول أولاً');return}
-  var r=await client.from('app_data').upsert({user_id:user.id,app:'daftar_share',key:token,value:{owner:p.owner.trim()},updated_at:new Date().toISOString()});
+  var sub=localStorage.getItem('currentUser')||'';
+  var r=await client.from('app_data').upsert({user_id:user.id,app:'daftar_share',key:token,value:{owner:p.owner.trim(),subscriber:sub},updated_at:new Date().toISOString()});
   if(r&&r.error){await showWarnMsg('ما انحفظ الرابط، جرّب مرة تانية');return}
  }catch(err){await showWarnMsg('ما انحفظ الرابط، جرّب مرة تانية');return}
- var link=new URL('share.html',location.href).href+'?t='+token;
+ var sub2=localStorage.getItem('currentUser')||'';
+ var link=new URL('share.html',location.href).href+'?t='+token+(sub2?'&o='+encodeURIComponent(sub2):'');
  var text='كشف حساب '+p.owner.trim()+':\n'+link;
  if(navigator.share){try{await navigator.share({text:text});return}catch(err){if(err&&err.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(text);await showWarnMsg('انسخ الرابط، الصقو واتساب للزبون')}

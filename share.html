@@ -5,8 +5,9 @@
 <style>
 *{box-sizing:border-box}body{font-family:system-ui;background:#f1f5f9;margin:0;color:#0f172a}
 .wrap{width:100%;max-width:800px;margin:0 auto;padding:14px}
-h1{text-align:center;color:#0f766e;font-size:22px;margin:6px 0 2px}
-.owner{text-align:center;font-weight:900;font-size:19px;margin:2px 0 12px}
+.prog{text-align:center;color:#0f766e;font-weight:900;font-size:17px;margin:6px 0 2px}
+h1{text-align:center;color:#0f766e;font-size:22px;margin:2px 0}
+.owner{text-align:center;font-weight:900;font-size:17px;line-height:1.7;margin:2px 0 12px}
 .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin:10px 0}
 .card h2{margin:0 0 8px;font-size:19px;color:#0f766e}
 .tiles{display:grid;gap:8px}
@@ -25,14 +26,16 @@ h1{text-align:center;color:#0f766e;font-size:22px;margin:6px 0 2px}
 .empty{text-align:center;color:#64748b;padding:20px;font-weight:bold}
 </style></head><body>
 <div class="wrap">
-<h1>📄 كشف الحساب</h1>
+<div class="prog">برنامج النجاح للمحاسبة والحوالات المالية</div>
+<h1>📄 كشف حساب</h1>
 <div class="owner" id="ownerName">عم نحمّل...</div>
 <div id="content"></div>
 </div>
 <script>
 var SB_URL='https://epiyxiedashqzpltaklc.supabase.co';
 var SB_KEY='sb_publishable_H0LgEOQNnPSnVyZaz3PqFA_VXSj4ouQ';
-var token=new URLSearchParams(location.search).get('t')||'';
+var qs=new URLSearchParams(location.search);
+var token=qs.get('t')||'',SUB=qs.get('o')||'';
 var CURR=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function currName(c){var x=CURR.find(function(y){return (y.code||y)===c});return x?(x.name||x.code||x):c}
@@ -89,8 +92,12 @@ function opsHtml(tx){
 }
 function render(d){
  CURR=Array.isArray(d.currencies)?d.currencies:[];
- ownerName.textContent=d.owner||'';
  var projects=d.projects||[],tx=d.tx||[];
+ var dates=tx.map(function(t){return normDate(t.date)}).filter(Boolean).sort();
+ var sub=SUB||d.subscriber||'';
+ ownerName.innerHTML=(sub?'من: '+esc(sub)+'<br>':'')
+  +'حساب السيد: '+esc(d.owner||'')
+  +(dates.length?'<br>من '+esc(dates[0])+' إلى '+esc(dates[dates.length-1]):'');
  var html=projects.length>1?'<div class="card"><h2>المجموع الكلي لكل المشاريع</h2>'+tilesHtml(sums(tx))+'</div>':'';
  html+=projects.map(function(p,i){
   var ptx=tx.filter(function(t){return String(t.projectId)===String(p.id)});
